@@ -41,8 +41,7 @@ def check(name: str, got, want) -> None:
     same = got == want
     if isinstance(got, float) and isinstance(want, (int, float)):
         same = abs(got - want) <= 1e-9
-    if not same:
-        FAILS.append(f"{name}: expected {want!r}, got {got!r}")
+    assert same, f"{name}: expected {want!r}, got {got!r}"
 
 
 def build(root: str) -> tuple[list[str], str, str]:
@@ -167,6 +166,31 @@ def test_tables_on_two_cohorts():
         shutil.rmtree(root)
 
 
+def test_partial_overlap_without_deferral_cases():
+    """Jobs {s1-a, s1-b, s2-a} and {s1-b, s2-a, s2-b} share two definitive cases: two of the four
+    cases are left out, and the metrics that need a deferral case print n/a instead of crashing."""
+    root = tempfile.mkdtemp()
+    try:
+        jobs, _, _ = build(root)
+        shutil.rmtree(os.path.join(jobs[0], "s2-b__x1"))
+        shutil.rmtree(os.path.join(jobs[1], "s1-a__x1"))
+        out = os.path.join(root, "tables")
+        proc = subprocess.run(
+            [sys.executable, ptab.__file__, *jobs, "--out", out],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        check("partial overlap exit", (proc.returncode, proc.stderr[-300:]), (0, ""))
+        check("both left-out cases counted", "2 case(s) missing" in proc.stdout, True)
+        with open(os.path.join(out, "summary.txt")) as f:
+            text = f.read()
+        check("two common cases", "2 cases common to all" in text, True)
+        check("empty range prints n/a", "n/a" in text, True)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def test_env_overlay_reaches_the_scorer():
     """CLINICARE_GOLD_CSV is read at import, so it is exercised in a fresh interpreter."""
     root = tempfile.mkdtemp()
@@ -198,7 +222,10 @@ def test_env_overlay_reaches_the_scorer():
 def main() -> int:
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
-            fn()
+            try:
+                fn()
+            except AssertionError as e:  # pytest sees the raise; run directly, list every test
+                FAILS.append(f"{name}: {e}")
     for f in FAILS:
         print("FAIL", f)
     print(f"{'FAILED' if FAILS else 'ok'}: paper_tables ({len(FAILS)} failure(s))")

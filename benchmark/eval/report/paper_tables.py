@@ -186,7 +186,9 @@ def summary(boards: dict[str, list[dict]], order: list[str], table: dict, n_task
         for k, title in HEADLINE:
             vals = [r[k] for r in rows if r[k] is not None]
             nd = 3 if k == "macro_f1" else 1
-            lines.append(f"  {title:26s} {min(vals):.{nd}f} to {max(vals):.{nd}f}")
+            # empty when no system has the metric, e.g. overcommitment with no deferral cases
+            bounds = f"{min(vals):.{nd}f} to {max(vals):.{nd}f}" if vals else "n/a"
+            lines.append(f"  {title:26s} {bounds}")
         for c in CLASSES:
             rec = [100 * r["per"][c][0] / r["per"][c][1] for r in rows if r["per"][c][1]]
             if rec:
@@ -250,7 +252,7 @@ def main() -> int:
         return 1
     disambiguate_labels(systems)
     tasks = sorted(set.intersection(*(set(s["trials"]) for s in systems)))
-    dropped = max(len(s["trials"]) for s in systems) - len(tasks)
+    dropped = len(set().union(*(set(s["trials"]) for s in systems))) - len(tasks)
     if not tasks:
         print("the jobs share no task ids", file=sys.stderr)
         return 1

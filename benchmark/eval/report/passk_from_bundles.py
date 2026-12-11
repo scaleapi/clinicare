@@ -84,7 +84,7 @@ def _gold_overlay() -> dict[str, str]:
     """
     global _GOLD
     if _GOLD is None:
-        _GOLD = {}
+        gold: dict[str, str] = {}
         path = os.environ.get("CLINICARE_GOLD_CSV")
         if path:
             with open(path, newline="") as f:
@@ -94,7 +94,17 @@ def _gold_overlay() -> dict[str, str]:
                         f"REFUSING: {path} needs task_id and expected_label columns "
                         "(pass full750.csv; dev148.csv lists membership only)"
                     )
-                _GOLD = {r["task_id"]: r["expected_label"].strip().upper() for r in reader}
+                for r in reader:
+                    label = (r.get("expected_label") or "").strip().upper()
+                    if label not in CLASS_ORDER:
+                        raise SystemExit(
+                            f"REFUSING: {path}: {r.get('task_id')!r} has label {label!r}, "
+                            f"not one of {CLASS_ORDER}"
+                        )
+                    gold[r["task_id"]] = label
+            if not gold:
+                raise SystemExit(f"REFUSING: {path}: no rows with task_id and expected_label")
+        _GOLD = gold  # cached only once the whole file has passed
     return _GOLD
 
 

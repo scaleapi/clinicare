@@ -211,10 +211,17 @@ a trial writes.
 | Policy grounding | `benchmark/eval/report/policy_grounding_summary.py` |
 | Evidence grounding and judge reliability | `benchmark/eval/metrics/grounding/`, `benchmark/eval/reliability/` (see [`benchmark/eval/README.md`](benchmark/eval/README.md)) |
 
-Two overlays apply to all of the report scripts. `CLINICARE_REGRADE_ROOT` reads the process grades
-from a later regrade of the same trajectories. `CLINICARE_GOLD_CSV` scores existing runs against
-another cohort file, which is how the paper's results on the corrected reference labels were
-computed without re-running the agents:
+Two environment overlays change what the scripts read, without re-running the agents.
+`CLINICARE_REGRADE_ROOT` reads the process grades from a later regrade of the same trajectories.
+`CLINICARE_GOLD_CSV` scores existing runs against another cohort file, which is how the paper's
+results on the corrected reference labels were computed.
+
+| Script | `CLINICARE_REGRADE_ROOT` | `CLINICARE_GOLD_CSV` |
+| --- | --- | --- |
+| `score_clinicare.py`, `paired_tests.py` | yes | yes |
+| `paper_tables.py` | yes | no: pass each cohort file as `--cohort NAME=PATH` and it refuses to run with the variable set |
+| `passk_from_bundles.py` | no (it uses verdicts only) | yes |
+| `policy_grounding_summary.py` | no | no |
 
 ```bash
 CLINICARE_GOLD_CSV=/path/to/clinicare-cohort-v2/full750.csv \
