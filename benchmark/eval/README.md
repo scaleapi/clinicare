@@ -80,10 +80,12 @@ python $HCE/metrics/process.py jobs/<job>                    # grade
 python $HCE/metrics/policy_support.py jobs/<job>             # policy citation support
 python $HCE/report/score_clinicare.py jobs/<job> --csv out.csv
 python $HCE/report/paired_tests.py jobs/<job>                # can system A be ranked above B?
+python $HCE/report/paper_tables.py 'jobs/*' --out tables/    # per-scenario table; --cohort compares label sets
 python $HCE/tests/test_verdict.py                            # primary-reward contract
 python $HCE/tests/test_policy_grounding.py                   # deterministic policy tests
 python $HCE/tests/test_evidence.py                           # evidence extractor tests
 python $HCE/tests/test_paired_tests.py                       # paired-statistics tests
+python $HCE/tests/test_paper_tables.py                       # per-scenario / label-overlay tests
 ```
 
 Grounding metrics run over a directory of trace dumps — see **Grounding metrics** below.

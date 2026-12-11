@@ -20,7 +20,8 @@ Run it over job dirs, one per system, exactly like `score_clinicare.py`:
 Each job dir must hold one graded trial per task id. Only cases present in EVERY job are used, so
 each contrast is complete over the same cases; the number dropped is reported. Trial loading is
 `score_clinicare.load_trial`, so gold recovery, the MUST-NOT trap flag, and the display labels all
-behave identically to the scorer -- this module owns no loading logic of its own.
+behave identically to the scorer -- this module owns no loading logic of its own. That includes
+`CLINICARE_GOLD_CSV`, which scores the same runs against another cohort's reference labels.
 
 DEFINITIONS
 
@@ -68,7 +69,7 @@ import statistics as st
 from clinicare_core.paths import bootstrap
 
 bootstrap(__file__, "report")
-from score_clinicare import job_task_dir, load_trial, row_label  # noqa: E402
+from score_clinicare import gold_overlay_note, job_task_dir, load_trial, row_label  # noqa: E402
 
 LACK = "INDETERMINATE_LACK_OF_DATA"
 AMB = "INDETERMINATE_MEDICAL_AMBIGUITY"
@@ -362,6 +363,8 @@ def main() -> int:
         return 2
 
     systems = [load_system(d) for d in job_dirs]
+    if gold_overlay_note():
+        print(gold_overlay_note())
     dropped = [s["job"] for s in systems if not s["trials"]]
     systems = [s for s in systems if s["trials"]]
     for d in dropped:
