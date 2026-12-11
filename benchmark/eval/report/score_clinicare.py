@@ -16,6 +16,11 @@ Per trial it reads:
   agent/trajectory.json   -> final_metrics (total_steps, *_tokens, total_cost_usd) + steps[] (tool-calls)
   result.json             -> cost/tokens + agent-phase wall clock
 
+Two environment variables overlay a job's own files, and both are no-ops when unset:
+  CLINICARE_REGRADE_ROOT  -> process grades from a regrade tree (process axis only)
+  CLINICARE_GOLD_CSV      -> reference labels from a cohort file, to score existing runs against
+                             a corrected cohort; `paper_tables.py` compares two cohorts side by side
+
 Design notes:
   - Row identity comes from config.json (agent import-path/name + model), not the job-name string.
   - The AMB-no-rule exclusion set is computed from _scenarios (a scenario with an EMPTY
@@ -266,6 +271,87 @@ def job_task_dir(job_dir: str) -> str | None:
 # frozen trace was gradeable.
 REGRADE_ROOT = os.environ.get("CLINICARE_REGRADE_ROOT") or None
 REGRADE_HITS = {"proc": 0, "trap": 0, "miss": 0}
+
+# --- reference-label overlay -------------------------------------------------------
+# When CLINICARE_GOLD_CSV names the cohort bundle's full750.csv, the REFERENCE
+# verdict comes from it instead of from the copy frozen into each trial when it ran. This
+# is how a corrected cohort is scored against runs that already exist: the agent's
+# verdict, report and process grades are untouched, and only what counts as correct
+# changes. Correctness becomes `agent_label == reference`, the comparison the in-container
+# verifier made, so on the cohort a job actually ran against the overlay reproduces the
+# stored outcome_score exactly. GOLD_HITS["flip"] counts the trials where it does not,
+# i.e. the trial-level outcomes the label change moved; "miss" counts trials whose task id
+# is not in the file, which keep their frozen label.
+GOLD_CSV = os.environ.get("CLINICARE_GOLD_CSV") or None
+GOLD_HITS = {"set": 0, "flip": 0, "miss": 0}
+_GOLD: dict[str, tuple[str, str]] | None = None
+
+
+def read_cohort(path: str) -> dict[str, tuple[str, str]]:
+    """{task_id: (reference label, scenario id)} from the cohort bundle's full750.csv.
+
+    That file is the label source for the development subset too: dev148.csv lists membership only.
+    """
+    out: dict[str, tuple[str, str]] = {}
+    with open(path, newline="") as f:
+        reader = csv.DictReader(f)
+        if not {"task_id", "expected_label"} <= set(reader.fieldnames or []):
+            raise SystemExit(
+                f"{path}: needs task_id and expected_label columns (pass full750.csv; "
+                "dev148.csv lists membership only)"
+            )
+        for r in reader:
+            label = (r.get("expected_label") or "").strip().upper()
+            if label not in CLASSES:
+                raise SystemExit(
+                    f"{path}: {r.get('task_id')!r} has label {label!r}, not one of {CLASSES}"
+                )
+            out[r["task_id"]] = (label, r.get("scenario_id") or "")
+    if not out:
+        raise SystemExit(f"{path}: no rows with task_id and expected_label")
+    return out
+
+
+def rereference(t: dict, task_id: str, cohort: dict[str, tuple[str, str]]) -> bool | None:
+    """Point one loaded trial at `cohort`'s reference label, in place.
+
+    Returns None when the task is not in the cohort (the trial keeps its frozen label), else
+    whether the trial's correctness changed.
+    """
+    if task_id not in cohort:
+        return None
+    label, scenario = cohort[task_id]
+    score = int(t["pred"] == label)
+    flipped = score != t["score"]
+    t["gt"], t["score"] = label, score
+    t["scenario"] = t["scenario"] or scenario or None
+    return flipped
+
+
+def apply_gold_overlay(t: dict, trial_dir: str) -> None:
+    """Re-reference one loaded trial against $CLINICARE_GOLD_CSV. No-op when it is unset."""
+    global _GOLD
+    if not GOLD_CSV:
+        return
+    if _GOLD is None:
+        _GOLD = read_cohort(GOLD_CSV)
+    flipped = rereference(t, os.path.basename(trial_dir.rstrip("/")).rsplit("__", 1)[0], _GOLD)
+    if flipped is None:
+        GOLD_HITS["miss"] += 1
+    else:
+        GOLD_HITS["set"] += 1
+        GOLD_HITS["flip"] += int(flipped)
+
+
+def gold_overlay_note() -> str | None:
+    """One line saying the reference-label overlay was applied, for a report footer."""
+    if not GOLD_CSV:
+        return None
+    return (
+        f"reference labels from {GOLD_CSV}: {GOLD_HITS['set']} trials re-referenced, "
+        f"{GOLD_HITS['flip']} changed correctness, {GOLD_HITS['miss']} not in the file "
+        "(kept their frozen label)"
+    )
 
 
 def _sprung(process_graded: list) -> int:
@@ -565,6 +651,7 @@ def load_trial(d: str, task_dir: str | None = None) -> dict | None:
                     break
             except Exception:
                 pass
+    apply_gold_overlay(t, d)
     return t
 
 
@@ -821,6 +908,9 @@ def main() -> int:
             if r["missing_gt"]:
                 bits.append(f"{r['missing_gt']} gold unrecoverable (excluded from per-class/clean)")
             print(f"   {r['label']}: {r['n']}/{r['n_dirs']} scored — " + "; ".join(bits))
+
+    if gold_overlay_note():
+        print("\n" + gold_overlay_note())
 
     if args.csv:
         base_cols = list(BASE_COLS)

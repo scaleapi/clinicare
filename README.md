@@ -12,7 +12,7 @@ Getting the verdict right is one axis of several. A determination is also scored
 investigation behind it: whether the agent retrieved the evidence the case requires, cited passages
 that support the claims they are attached to, followed the scenario's process rubric, and deferred
 when the record genuinely cannot settle the question. That last axis is what the two indeterminate
-classes carry — 150 of the 750 cases admit no defensible Yes or No (123 lack-of-data, 27 medical
+classes carry — 169 of the 750 cases admit no defensible Yes or No (142 lack-of-data, 27 medical
 ambiguity), so confidence alone does not score well here.
 
 ## Units
@@ -145,6 +145,81 @@ The **LLM-judged** metrics — the process rubric and policy citation support �
 afterwards from the persisted artifacts by `benchmark/eval/`, not inside the trial. Keeping them
 out of the trial is what lets the outcome score stay reproducible and un-gameable. Grounding and
 policy are reported as their own axes and never blended into the primary score.
+
+## Reproducing the paper
+
+**What reproduction requires.** Published numbers cannot be recomputed from this repository alone:
+
+- MIMIC-IV **v3.1**, MIMIC-IV-Note **v2.2** and MIMIC-IV-ED **v2.2**, each under your own PhysioNet
+  credentialed access. On other versions subject ids and cohort membership differ.
+- The cohort bundle, which fixes the 750 cases and their reference verdicts.
+- A re-run of the agents. Patient-level reports and trajectories quote the record and are not
+  redistributed, so there are no stored outputs to score.
+- A locally built policy corpus. 51 of its 67 documents are converted on your machine, and the PDF
+  path transcribes pages with a vision model, which is not deterministic. Your corpus will not be
+  byte-identical to the one behind the published policy-grounding numbers; `acquire_corpus.py`
+  checks each document's source hash and its load-bearing facts instead. Expect those numbers to
+  reproduce in distribution, not to the digit.
+
+[DATA_ACCESS.md](DATA_ACCESS.md) covers each of these step by step.
+
+**What the paper ran.** The 16 leaderboard systems are `--systems leaderboard` in
+[`scripts/run_sweep.py`](scripts/run_sweep.py), which lists the harness, the model id requested and
+the web-off setting of each; `--systems ablation` adds the arms used only in the ablations. Every
+trial records the harness version, the model id and its start time in `result.json`. The paper's runs
+were made in late July and early August 2026 on these harness versions:
+
+| Harness | Version in the paper's runs | Used for |
+| --- | --- | --- |
+| Claude Code | 2.1.205 | Opus 5, Sonnet 5; Opus 4.8 in the development-subset and ablation arms |
+| Codex | 0.144.6 | GPT-5.6-Sol, GPT-5.6-Luna, GPT-5.5, GPT-5.4, GPT-5.4-mini |
+| Gemini CLI | 0.53.0 and 0.53.1 | Gemini-3.6-Flash, Gemini-3.5-Flash, Gemini-3.1-Pro |
+| opencode | 1.18.10 to 1.18.13 | the six open-weight models, and one arm of the harness comparison |
+| Qwen Code | 0.21.5 | harness comparison |
+| mini-swe-agent | 2.4.6 | harness comparison |
+
+Claude Code, Codex and opencode are now baked into the trial image at a pinned version
+(`benchmark/_template/environment/Dockerfile`). The opencode pin there is 1.18.23, newer than the
+paper's runs, which installed it at run time; change `OPENCODE_VERSION` to match them.
+
+**Prompts, limits and retries.**
+
+- *Prompts.* The agent's instruction is assembled by `benchmark/scripts/build_tasks.py` from the
+  scenario's `scenario.toml` and `benchmark/_template/instruction_*.md`. The judge prompts are in
+  `benchmark/eval/metrics/process.py` and `policy_support.py`.
+- *Execution limits* (`benchmark/_template/task.toml`). 5,400 s of agent wall-clock time and 1,800 s
+  for the verifier per case, 2 CPUs and 8 GB of memory, a 120 s tool-server start-up window and
+  600 s per tool call. `run_sweep.py` disables web search and fetch in each vendor CLI and in
+  opencode, so an agent cannot answer from outside the record.
+- *Retries.* One attempt per case and a retry budget of zero (`n_attempts = 1`, harbor's default
+  `--max-retries 0`): a trial that hits the agent time limit or returns no report is scored as it
+  stands. `--max-retries` is there to recover trials lost to provider rate limits, and it leaves an
+  agent timeout terminal.
+- *Judge.* The process rubric and policy citation support are graded by GPT-5.5
+  (`JUDGE_MODEL=openai/gpt-5.5`) outside the trial, from the persisted report and trajectory. The
+  verdict score uses no model.
+
+**Tables.** Every script reads job directories, one per system, and none needs more than the files
+a trial writes.
+
+| In the paper | Script |
+| --- | --- |
+| Leaderboard (accuracy, macro-F1, defect-free accuracy, gap, overcommitment, overabstention), per-class precision / recall / F1, calibration, cost; the same columns for the development subset and each ablation arm | `benchmark/eval/report/score_clinicare.py` |
+| Pairwise significance, tiers, the reordering under defect-free accuracy, Cronbach's α and split-half reliability | `benchmark/eval/report/paired_tests.py` |
+| Repeated-run reliability (pass^k, pass@k) | `benchmark/eval/report/passk_from_bundles.py` |
+| Per-scenario accuracy; results on the original and the corrected reference labels | `benchmark/eval/report/paper_tables.py` |
+| Policy grounding | `benchmark/eval/report/policy_grounding_summary.py` |
+| Evidence grounding and judge reliability | `benchmark/eval/metrics/grounding/`, `benchmark/eval/reliability/` (see [`benchmark/eval/README.md`](benchmark/eval/README.md)) |
+
+Two overlays apply to all of the report scripts. `CLINICARE_REGRADE_ROOT` reads the process grades
+from a later regrade of the same trajectories. `CLINICARE_GOLD_CSV` scores existing runs against
+another cohort file, which is how the paper's results on the corrected reference labels were
+computed without re-running the agents:
+
+```bash
+CLINICARE_GOLD_CSV=/path/to/clinicare-cohort-v2/full750.csv \
+    uv run python benchmark/eval/report/score_clinicare.py 'jobs/full750-*' --csv leaderboard.csv
+```
 
 ## Data access is credential-isolated
 
