@@ -72,6 +72,7 @@ clinicare/
 │   ├── eval/            # offline scoring: process rubric, grounding, judge reliability
 │   └── scripts/         # build_tasks.py and friends
 ├── construction/        # how the benchmark was BUILT — not needed to run it
+├── paper/               # figure scripts, label-circularity and clinician-validation analyses
 ├── packages/
 │   ├── mimic_tools/     # the MIMIC tool surface the agent calls
 │   └── clinicare_core/  # shared helpers + the per-CLI harness shims (agents/)
