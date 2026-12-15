@@ -36,6 +36,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import shlex
@@ -429,8 +430,10 @@ _NOTED_VENDOR_MODELS: set[str] = set()
 def openrouter_system(model_id: str) -> System:
     """The System for one OpenRouter model id (as OpenRouter lists it, e.g. `qwen/qwen3.8-max-0902`).
 
-    The tag is the id made path-safe, because it names the job dir. Raises ValueError for an id
-    that is malformed or that would search the web.
+    The tag names the job dir, so it is the id made path-safe plus a short hash of the full id:
+    making it path-safe maps `/` and `:` to `-`, so `vendor/model:free` and `vendor/model-free`
+    would otherwise share a tag and a job dir. Raises ValueError for an id that is malformed or
+    that would search the web.
     """
     if not _OPENROUTER_ID.fullmatch(model_id):
         raise ValueError(
@@ -451,8 +454,10 @@ def openrouter_system(model_id: str) -> System:
             "numbers for it are run; its opencode scores are not comparable to those",
             file=sys.stderr,
         )
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", model_id)
+    digest = hashlib.sha256(model_id.encode()).hexdigest()[:8]
     return System(
-        "openrouter-" + re.sub(r"[^A-Za-z0-9._-]+", "-", model_id),
+        f"openrouter-{slug}-{digest}",
         "openrouter",
         ["-a", "clinicare_core.agents.opencode_local_xdg:OpenCodeLocalXDG"],
         f"openrouter/{model_id}",
@@ -576,7 +581,7 @@ def select(spec: str) -> list[System]:
     for item in items:
         if item.startswith(OPENROUTER_PREFIX):
             system = openrouter_system(item[len(OPENROUTER_PREFIX) :])
-            if system.tag not in {s.tag for s in chosen}:
+            if system.model not in {s.model for s in chosen}:  # the same model asked for twice
                 chosen.append(system)
     return chosen
 

@@ -5,7 +5,8 @@ What must hold, and why:
   * the system is built from the id at run time: model `openrouter/<id>` (harbor's opencode adapter
     picks its provider from the prefix), credential family `openrouter`, the OpenCodeLocalXDG shim
     every other opencode system uses, and opencode settings keyed to the openrouter provider;
-  * the tag names the job dir, so it must be path-safe (OpenRouter ids contain `/` and `:`);
+  * the tag names the job dir, so it must be path-safe (OpenRouter ids contain `/` and `:`) and
+    unique: a short hash of the full id keeps `a/b:free` and `a/b-free` apart;
   * a malformed id and an `:online` id (server-side web search) are refused before anything runs;
   * OPENROUTER_API_KEY is forwarded and required, and no *_BASE_URL rides along with it;
   * openrouter.ai must be in the build's allowlist: build_tasks.py adds it when the key is set,
@@ -21,6 +22,7 @@ Offline: synthetic task dirs with placeholder ids, no harbor, no Docker, no cred
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import os
 import sys
@@ -58,6 +60,11 @@ def raises(fn, *args) -> str | None:
     return None
 
 
+def digest(model_id: str) -> str:
+    """The short hash openrouter_system() appends to a tag."""
+    return hashlib.sha256(model_id.encode()).hexdigest()[:8]
+
+
 def make_tasks(root: Path, hosts: list[str]) -> Path:
     """A built task dir with one placeholder task whose allowlist is `hosts`."""
     task = root / "tasks" / TASK
@@ -90,19 +97,39 @@ def main() -> int:
         '"webfetch":false' in cfg and '"openrouter":{"options":{"timeout":false}}' in cfg,
         cfg,
     )
-    check("tag is path-safe", s.tag == "openrouter-qwen-qwen3.8-max-0902", s.tag)
+    check(
+        "tag is the path-safe id plus a short hash of the full id",
+        s.tag == "openrouter-qwen-qwen3.8-max-0902-" + digest(MODEL),
+        s.tag,
+    )
     variant = run_sweep.lookup("openrouter:meta-llama/llama-4-scout:free").tag
     check(
         "a :variant id gets a path-safe tag",
-        variant == "openrouter-meta-llama-llama-4-scout-free",
+        variant
+        == "openrouter-meta-llama-llama-4-scout-free-" + digest("meta-llama/llama-4-scout:free"),
         variant,
     )
     alias = run_sweep.lookup("openrouter:~moonshotai/kimi-pro-latest")
     check(
         "a ~latest alias is accepted, with a path-safe tag",
         alias.model == "openrouter/~moonshotai/kimi-pro-latest"
-        and alias.tag == "openrouter--moonshotai-kimi-pro-latest",
+        and alias.tag
+        == "openrouter--moonshotai-kimi-pro-latest-" + digest("~moonshotai/kimi-pro-latest"),
         f"{alias.model} {alias.tag}",
+    )
+    # Making an id path-safe maps `/` and `:` to `-`, so these two would share a readable tag.
+    a, b = (
+        run_sweep.lookup("openrouter:vendor/model:free"),
+        run_sweep.lookup("openrouter:vendor/model-free"),
+    )
+    check(
+        "ids that differ only in punctuation get different tags", a.tag != b.tag, f"{a.tag} {b.tag}"
+    )
+    both = run_sweep.select("openrouter:vendor/model:free,openrouter:vendor/model-free")
+    check(
+        "select keeps both of them",
+        [x.model for x in both] == ["openrouter/vendor/model:free", "openrouter/vendor/model-free"],
+        str([x.model for x in both]),
     )
     check("group is openrouter", s.group == "openrouter", s.group)
 
@@ -152,7 +179,7 @@ def main() -> int:
         "select mixes listed and openrouter tags", chosen == ["codex-gpt56sol", s.tag], str(chosen)
     )
     chosen = [x.tag for x in run_sweep.select(f"openrouter:{MODEL},openrouter:{MODEL}")]
-    check("a repeated openrouter tag is selected once", chosen == [s.tag], str(chosen))
+    check("a repeated openrouter model is selected once", chosen == [s.tag], str(chosen))
     check(
         "`all` lists no openrouter system",
         all(x.creds != "openrouter" for x in run_sweep.select("all")),
