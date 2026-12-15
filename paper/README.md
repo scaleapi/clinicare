@@ -34,7 +34,8 @@ the clinician review export. Keep those, and anything these scripts write, outsi
 ```bash
 R=benchmark/eval/report
 uv run python $R/extract_oracle_labels.py --bundle <oracle bundle> --out oracle_labels.csv
-uv run python $R/extract_job_runs.py --job claude-opus5=<job dir> ... --out preds.csv
+uv run python $R/extract_job_runs.py --job claude-opus5=<job dir> ... \
+    --cohort <v1>/full750.csv --out preds.csv
 uv run python $R/label_circularity.py --oracle-labels oracle_labels.csv --preds preds.csv \
     --md label_circularity.md
 ```

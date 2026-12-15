@@ -879,8 +879,13 @@ def emit(out, oracle, strat, correct, pred, args):
         f"| Level, whole benchmark | the same, diluted by the contested share "
         f"({len(split)}/{n_tot}) | **{fmt_pp(diluted)} pp** |\n\n"
     )
+    spread_vs_level = (
+        f"The spread is roughly {abs(mean_did / level):.0f}x the level effect."
+        if level
+        else "The level effect is exactly zero, so the spread cannot be stated as a multiple of it."
+    )
     w(
-        f"The spread is roughly {abs(mean_did / level):.0f}x the level effect. A wide spread means a "
+        f"{spread_vs_level} A wide spread means a "
         "system is better on some rows *and worse on others*, and those average out: a vendor system "
         f"running +{100 * mean_did / 2:.1f} pp on aligned rows and −{100 * mean_did / 2:.1f} pp on "
         "misaligned rows has a 10 pp spread and almost no level advantage.\n\n"

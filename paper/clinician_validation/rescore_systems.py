@@ -89,6 +89,8 @@ def load_system(path: str) -> dict[str, dict]:
             "defect": sprung(graded),
             "report": r.get("report_present", 1),
             "stored_correct": r.get("outcome_correct"),
+            # The verifier stopped before scoring (benchmark/metric.py: VERIFIER_FAILED_KEYS).
+            "verifier_failed": any(r.get(k) for k in ("rubrics_load_failed", "judge_launch_failed")),
         }
     return trials
 
@@ -156,6 +158,11 @@ def main() -> None:
         sys.exit(f"no <system>/<trial>/verifier/grades_detail.json under {a.grades}")
     if REGRADE_ROOT:
         print(f"CLINICARE_REGRADE_ROOT: process grades taken from the overlay for {REGRADE_HITS[0]} trials")
+    # These are kept and counted as incorrect, like a task with no stored trial, which is how the
+    # figures in the paper were computed. score_clinicare.py leaves them out instead, so say how
+    # many there are: a nonzero count is the size of the difference between the two conventions.
+    failed = sum(t["verifier_failed"] for tr in systems.values() for t in tr.values())
+    print(f"trials whose verifier failed before scoring (counted as incorrect): {failed}")
     print(f"systems: {len(names)}; trials per system: {min(map(len, systems.values()))} to "
           f"{max(map(len, systems.values()))}")
     # The stored runs must have been scored on the baseline cohort, or "published" is not what
