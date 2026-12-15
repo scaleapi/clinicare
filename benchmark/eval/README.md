@@ -40,6 +40,9 @@ eval/
 │   ├── score_clinicare.py            models × metrics table (accuracy, F1, cost, efficiency)
 │   ├── passk_from_bundles.py         repeated-run reliability (pass^k / pass@k) LaTeX blocks
 │   ├── paired_tests.py               pairwise McNemar, tiers, re-ranking, instrument reliability
+│   ├── extract_oracle_labels.py      each labelling oracle's verdict per task  ┐ label-circularity
+│   ├── extract_job_runs.py           per-(system, task) verdict table          │ sensitivity analysis
+│   ├── label_circularity.py          strata, leave-one-vendor-out, DiD, power  ┘ (see ../../paper/)
 │   └── policy_grounding_summary.py   policy sweep summary + corpus-gap analysis
 ├── tests/                    test suites for the eval code (run them directly; no pytest needed)
 │   ├── test_verdict.py           the PRIMARY reward: verdict extraction + 4-class match
