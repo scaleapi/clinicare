@@ -8,6 +8,9 @@ it and picks up CliniCARE changes for free.
     uv run python scripts/run_case.py --system codex-gpt56sol --task-id <task id> \\
         --jobs-dir jobs/medhelm --job-name <unique name>
 
+--system also takes `openrouter:<OpenRouter model id>` (e.g. openrouter:qwen/qwen3.8-max) to run
+any model OpenRouter serves on opencode; see OPENROUTER_PREFIX in run_sweep.py.
+
 .env is loaded here (real environment wins), so callers need not `set -a; source .env`.
 
 Output contract — exit 0 and one JSON object on stdout whenever a trial dir exists:
@@ -226,7 +229,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--system", required=True, help="one System tag from run_sweep.py")
+    ap.add_argument(
+        "--system",
+        required=True,
+        help="one System tag from run_sweep.py, or openrouter:<OpenRouter model id>",
+    )
     ap.add_argument("--task-id", required=True, help="task dir name under --tasks")
     ap.add_argument("--jobs-dir", required=True, help="where harbor writes the job dir")
     ap.add_argument("--job-name", required=True, help="unique per (system, settings, task)")
@@ -242,10 +249,16 @@ def main() -> int:
     run_sweep.os.environ.update(load_env(BASE))
     run_sweep.os.chdir(BASE)
 
-    systems = [s for s in run_sweep.SYSTEMS if s.tag == args.system]
-    if not systems:
-        return fail(f"unknown system {args.system!r}; see SYSTEMS in scripts/run_sweep.py")
-    system = systems[0]
+    try:
+        system = run_sweep.lookup(args.system)
+    except ValueError as exc:
+        return fail(str(exc))
+    if system is None:
+        return fail(
+            f"unknown system {args.system!r}; see SYSTEMS in scripts/run_sweep.py, or use "
+            f"{run_sweep.OPENROUTER_PREFIX}<OpenRouter model id>"
+        )
+    systems = [system]
     if not (BASE / args.tasks / args.task_id / "task.toml").is_file():
         return fail(f"task {args.task_id!r} not found under {args.tasks}")
     if not args.dry_run and run_sweep.preflight(systems, args.tasks, args.backend):

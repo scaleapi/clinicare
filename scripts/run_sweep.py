@@ -16,7 +16,8 @@ score the LLM-judged axes afterwards. See .env.template.
 
 System groups: `--systems leaderboard` is the paper's 16 systems; `--systems ablation` is the ones used
 only in the ablation sections; `--systems medhelm` is the models MedHELM evaluates that the paper
-predates. `--systems all` is every system.
+predates. `--systems all` is every system. `--systems openrouter:<model id>` runs any model
+OpenRouter serves on opencode, with OPENROUTER_API_KEY (see OPENROUTER_PREFIX below).
 
 Backends (--backend, default docker):
   docker  : agent and sidecar both run locally; the sidecar is a compose service merged in with
@@ -28,6 +29,7 @@ Usage:
   python scripts/run_sweep.py --dry-run                  # print harbor commands, run nothing
   python scripts/run_sweep.py --systems leaderboard         # the paper's 16 systems
   python scripts/run_sweep.py --systems claude-opus48,codex-gpt55
+  python scripts/run_sweep.py --systems openrouter:qwen/qwen3.8-max   # any OpenRouter model
   python scripts/run_sweep.py --tasks benchmark/tasks_dev_policy  # the dev subset
 """
 
@@ -35,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -72,6 +75,16 @@ WEB_OFF_OPENCODE = [
     '"experimental":{"mcp_timeout":600000},'
     '"provider":{"openai":{"options":{"timeout":false}}}}',
 ]
+# The same settings for opencode's OpenRouter provider: the timeout override is per provider, so
+# reusing the openai entry would leave OpenRouter calls under opencode's default ceiling.
+WEB_OFF_OPENCODE_OPENROUTER = [
+    "--ak",
+    (
+        'opencode_config={"tools":{"webfetch":false},'
+        '"experimental":{"mcp_timeout":600000},'
+        '"provider":{"openrouter":{"options":{"timeout":false}}}}'
+    ),
+]
 
 
 # Which env vars each harness family reads. One source: the credential forwarding in creds() and
@@ -81,12 +94,17 @@ API_KEY_VAR = {
     "anthropic": "ANTHROPIC_API_KEY",
     "openai": "OPENAI_API_KEY",
     "gemini": "GEMINI_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
 }
 BASE_URL_VAR = {
     "anthropic": "ANTHROPIC_BASE_URL",
     "openai": "OPENAI_BASE_URL",
     "gemini": "GOOGLE_GEMINI_BASE_URL",
 }
+# Families whose client always calls one fixed host and has no base-URL setting: opencode's
+# OpenRouter provider posts to https://openrouter.ai/api/v1. build_tasks.py allowlists the host
+# when the family's key is set at build time (its KEY_HOSTS; keep the two in step).
+FIXED_HOST = {"openrouter": "openrouter.ai"}
 
 
 def gateway_not_allowlisted(tasks: str, systems: list[System]) -> list[tuple[str, str]]:
@@ -106,7 +124,12 @@ def gateway_not_allowlisted(tasks: str, systems: list[System]) -> list[tuple[str
     if not allowed:
         return []  # no allowlist on this build (network_mode != allowlist) -> nothing to enforce
     bad = []
-    for base_var in sorted({BASE_URL_VAR[a.creds] for a in systems}):
+    for family in sorted({a.creds for a in systems}):
+        if host := FIXED_HOST.get(family):
+            if host not in allowed:
+                bad.append((API_KEY_VAR[family], host))
+            continue
+        base_var = BASE_URL_VAR[family]
         url = os.environ.get(base_var, "").strip()
         if not url:
             continue  # unset -> vendor default, which is allowlisted by build_tasks
@@ -130,7 +153,7 @@ def creds(family: str, dry_run: bool = False) -> list[str]:
     by client — Claude Code appends /v1/messages and wants no /v1 on the base; OpenAI-compatible
     clients want it.
     """
-    key_var, base_var = API_KEY_VAR[family], BASE_URL_VAR[family]
+    key_var, base_var = API_KEY_VAR[family], BASE_URL_VAR.get(family)
     key = os.environ.get(key_var, "")
     if not key:
         # --dry-run is the "is my setup right?" command, so it has to survive missing keys and
@@ -148,17 +171,17 @@ def creds(family: str, dry_run: bool = False) -> list[str]:
                 f"{key_var} is not set — required for the {family} systems. See .env.template."
             )
     pairs = [f"{key_var}={key}"]
-    if os.environ.get(base_var):
+    if base_var and os.environ.get(base_var):
         pairs.append(f"{base_var}={os.environ[base_var]}")
     return [x for kv in pairs for x in ("--ae", kv)]
 
 
 class System(NamedTuple):
     tag: str  # short id -> job name cbench_sweep_<tag>
-    group: str  # "leaderboard" (the paper's 16 systems), "ablation" or "medhelm"
+    group: str  # "leaderboard" (the paper's 16 systems), "ablation", "medhelm" or "openrouter"
     agent: list[str]  # harbor -a args: a built-in name, or a module:Class import path
     model: str  # provider-qualified model id passed to harbor -m
-    creds: str  # cred family: "anthropic" | "openai" | "gemini"
+    creds: str  # cred family: "anthropic" | "openai" | "gemini" | "openrouter"
     web_off: list[str]  # web-disable --ak args ([] when the agent handles it, e.g. GeminiNoWeb)
 
 
@@ -387,6 +410,64 @@ SYSTEMS: list[System] = [
     ),
 ]
 
+# Any model OpenRouter serves, on opencode, named at run time instead of listed above:
+#     --systems openrouter:<OpenRouter model id>      (run_case.py: --system openrouter:<id>)
+# e.g. openrouter:qwen/qwen3.8-max. opencode calls OpenRouter directly with OPENROUTER_API_KEY, so
+# no gateway is involved. A model with its own production CLI (Claude, GPT, Gemini) still runs on
+# that CLI in the systems above; on opencode its scores are not comparable to the paper's.
+OPENROUTER_PREFIX = "openrouter:"
+# `vendor/model`, optionally with a `:variant` (e.g. `:free`). Strict on purpose: harbor's opencode
+# adapter puts the model into a shell command unquoted (`opencode --model=<model> run ...`), so
+# anything outside this set could run commands in the trial container.
+_OPENROUTER_ID = re.compile(r"[A-Za-z0-9._-]+/[A-Za-z0-9._:/-]*[A-Za-z0-9._:-]")
+_VENDOR_CLI_PREFIXES = ("anthropic/", "openai/", "google/")
+_NOTED_VENDOR_MODELS: set[str] = set()
+
+
+def openrouter_system(model_id: str) -> System:
+    """The System for one OpenRouter model id (as OpenRouter lists it, e.g. `qwen/qwen3.8-max`).
+
+    The tag is the id made path-safe, because it names the job dir. Raises ValueError for an id
+    that is malformed or that would search the web.
+    """
+    if not _OPENROUTER_ID.fullmatch(model_id):
+        raise ValueError(
+            f"{OPENROUTER_PREFIX}{model_id!r}: expected an OpenRouter model id such as "
+            f"{OPENROUTER_PREFIX}qwen/qwen3.8-max (letters, digits and . _ - / : only)"
+        )
+    if model_id.endswith(":online"):
+        # OpenRouter's :online variant runs a web search on the server for every request, which no
+        # client-side flag can turn off. CliniCARE is a frozen-corpus eval with web access off.
+        raise ValueError(
+            f"{OPENROUTER_PREFIX}{model_id}: the :online variant searches the web, and CliniCARE "
+            "runs with web access off; use the id without :online"
+        )
+    if model_id.startswith(_VENDOR_CLI_PREFIXES) and model_id not in _NOTED_VENDOR_MODELS:
+        _NOTED_VENDOR_MODELS.add(model_id)
+        print(
+            f"  note: {model_id} has its own production CLI, which is how CliniCARE's published "
+            "numbers for it are run; its opencode scores are not comparable to those",
+            file=sys.stderr,
+        )
+    return System(
+        "openrouter-" + re.sub(r"[^A-Za-z0-9._-]+", "-", model_id),
+        "openrouter",
+        ["-a", "clinicare_core.agents.opencode_local_xdg:OpenCodeLocalXDG"],
+        f"openrouter/{model_id}",
+        "openrouter",
+        WEB_OFF_OPENCODE_OPENROUTER,
+    )
+
+
+def lookup(tag: str) -> System | None:
+    """The System a tag names: one in SYSTEMS, or `openrouter:<model id>`. None if unknown.
+
+    Raises ValueError for a malformed `openrouter:` id.
+    """
+    if tag.startswith(OPENROUTER_PREFIX):
+        return openrouter_system(tag[len(OPENROUTER_PREFIX) :])
+    return next((s for s in SYSTEMS if s.tag == tag), None)
+
 
 def job_name(tag: str, tasks: str) -> str:
     """`cbench_sweep_<tag>` for a baseline build; a variant task dir contributes its suffix, so
@@ -481,10 +562,21 @@ def build_cmd(
 
 
 def select(spec: str) -> list[System]:
+    """`all`, a group name, or comma-separated tags, where a tag may be `openrouter:<model id>`.
+
+    Raises ValueError for a malformed `openrouter:` id.
+    """
     if spec == "all":
         return SYSTEMS
-    tags = set(spec.split(","))
-    return [a for a in SYSTEMS if a.group == spec or a.tag in tags]
+    items = spec.split(",")
+    tags = {t for t in items if not t.startswith(OPENROUTER_PREFIX)}
+    chosen = [a for a in SYSTEMS if a.group == spec or a.tag in tags]
+    for item in items:
+        if item.startswith(OPENROUTER_PREFIX):
+            system = openrouter_system(item[len(OPENROUTER_PREFIX) :])
+            if system.tag not in {s.tag for s in chosen}:
+                chosen.append(system)
+    return chosen
 
 
 def preflight(systems: list[System], tasks: str, backend: str) -> int:
@@ -494,14 +586,7 @@ def preflight(systems: list[System], tasks: str, backend: str) -> int:
     """
     # Check only the keys the SELECTED systems actually need — requiring all three would stop
     # someone running a single-vendor sweep.
-    needed = {"MIMIC_API_SECRET"} | {
-        {
-            "anthropic": "ANTHROPIC_API_KEY",
-            "openai": "OPENAI_API_KEY",
-            "gemini": "GEMINI_API_KEY",
-        }[a.creds]
-        for a in systems
-    }
+    needed = {"MIMIC_API_SECRET"} | {API_KEY_VAR[a.creds] for a in systems}
     for var in sorted(needed):
         if not os.environ.get(var):
             print(
@@ -518,6 +603,16 @@ def preflight(systems: list[System], tasks: str, backend: str) -> int:
         return 1
     if unreachable := gateway_not_allowlisted(tasks, systems):
         for var, host in unreachable:
+            if var not in BASE_URL_VAR.values():  # a fixed-host family, e.g. OpenRouter
+                print(
+                    f"these systems call {host}, which is NOT in the allowed_hosts baked into "
+                    f"{tasks}: that build was made without {var} set. The egress sidecar would "
+                    f"block it, and the agent reports a connection error rather than a refusal.\n"
+                    f"  Rebuild with {var} set (build_tasks allowlists {host} automatically):\n"
+                    f"    uv run python benchmark/scripts/build_tasks.py",
+                    file=sys.stderr,
+                )
+                continue
             print(
                 f"{var} points at {host}, which is NOT in the allowed_hosts baked into "
                 f"{tasks} — that build predates the current {var}. The egress sidecar would "
@@ -593,7 +688,10 @@ def main() -> int:
     )
     ap.add_argument("--tasks", default="benchmark/tasks", help="built task dir to run against")
     ap.add_argument(
-        "--systems", default="all", help="all | leaderboard | ablation | comma-sep tags"
+        "--systems",
+        default="all",
+        help="all | leaderboard | ablation | medhelm | comma-sep tags, where a tag may be "
+        "openrouter:<OpenRouter model id>",
     )
     ap.add_argument(
         "--backend", choices=["docker", "modal"], default="docker", help="harbor -e backend"
@@ -635,7 +733,11 @@ def main() -> int:
     args = ap.parse_args()
     os.chdir(BASE)
 
-    systems = select(args.systems)
+    try:
+        systems = select(args.systems)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 1
     if not systems:
         print(f"no systems match {args.systems!r}", file=sys.stderr)
         return 1
