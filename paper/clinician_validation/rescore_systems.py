@@ -15,7 +15,8 @@ Two questions from the revision:
 --grades holds one directory per system, each with <trial>/verifier/grades_detail.json (the
 agent's parsed label), the judge's process grades in <trial>/verifier/process.json (or, in a tree
 regraded in one pass, inside grades_detail.json) and, when present, reward.json. A Harbor job dir
-per system works. The first --cohort is the baseline the others are compared with. --part-a
+per system works. With CLINICARE_REGRADE_ROOT set, process grades are taken from that regrade
+tree where it has them, as in score_clinicare.py; the paper's defect gaps use those grades. The first --cohort is the baseline the others are compared with. --part-a
 and --export (see agreement.py) add the clinician-label columns; leave both out to skip them.
 
 Definitions follow benchmark/eval/report/paired_tests.py: accuracy over all trials; the defect gap
@@ -51,6 +52,10 @@ def sprung(graded: list[dict]) -> int:
                    and str(c.get("grade", "")).strip().lower() == "met" for c in graded))
 
 
+REGRADE_ROOT = os.environ.get("CLINICARE_REGRADE_ROOT") or None
+REGRADE_HITS = [0]  # trials whose process grades came from the overlay
+
+
 def read_json(path: str) -> dict:
     if not os.path.exists(path):
         return {}
@@ -66,9 +71,18 @@ def load_system(path: str) -> dict[str, dict]:
             g = json.load(f)
         v = os.path.dirname(gd)
         r = read_json(os.path.join(v, "reward.json"))
-        # Process grades are written after the run to verifier/process.json ("graded"); trees that
-        # were regraded in one pass carry them inside grades_detail.json ("process_graded") instead.
-        graded = read_json(os.path.join(v, "process.json")).get("graded") or g.get("process_graded") or []
+        # Process grades, in the order score_clinicare.py takes them: the CLINICARE_REGRADE_ROOT
+        # overlay (<root>/<job>/<trial>/grades_detail.json) when it has grades for the trial, then
+        # the trial's own grades_detail.json ("process_graded"). A trial graded after the run has
+        # neither and keeps its grades in verifier/process.json ("graded"). The verdict is never
+        # taken from the overlay.
+        graded = []
+        if REGRADE_ROOT:
+            job = os.path.basename(os.path.normpath(os.path.abspath(path)))
+            graded = read_json(os.path.join(REGRADE_ROOT, job, trial, "grades_detail.json")).get("process_graded") or []
+            REGRADE_HITS[0] += bool(graded)
+        graded = (graded or g.get("process_graded")
+                  or read_json(os.path.join(v, "process.json")).get("graded") or [])
         trials[trial.rsplit("__", 1)[0]] = {
             "pred": (g.get("agent_label") or "").strip().upper() or None,
             "stored_label": g.get("ground_truth_label"),
@@ -138,6 +152,10 @@ def main() -> None:
                if os.path.isdir(os.path.join(a.grades, d))}
     systems = {k: v for k, v in systems.items() if v}
     names = list(systems)
+    if not names:
+        sys.exit(f"no <system>/<trial>/verifier/grades_detail.json under {a.grades}")
+    if REGRADE_ROOT:
+        print(f"CLINICARE_REGRADE_ROOT: process grades taken from the overlay for {REGRADE_HITS[0]} trials")
     print(f"systems: {len(names)}; trials per system: {min(map(len, systems.values()))} to "
           f"{max(map(len, systems.values()))}")
     # The stored runs must have been scored on the baseline cohort, or "published" is not what

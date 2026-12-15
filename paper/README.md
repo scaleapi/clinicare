@@ -18,7 +18,7 @@ paper/
 | Blind clinician review: match rate, κ and intervals, by ensemble vote, by disagreement type | `clinician_validation/clinician_audit.py`, then `agreement.py blind` | the clinician review export, a cohort bundle |
 | Original calibration: reference vs clinician and clinician vs clinician κ | `clinician_validation/agreement.py calibration` | the calibration reads, a cohort bundle |
 | Clinician vs judge on rubric items (Supplementary Information, *Judge reliability and independence*) | `clinician_validation/clinician_audit.py`, then `agreement.py judge` | the clinician review export, the judge's grades for the sampled runs |
-| Results on clinician labels; original vs corrected labels | `clinician_validation/rescore_systems.py` | the sixteen leaderboard job dirs, both cohort bundles |
+| Results on clinician labels; original vs corrected labels | `clinician_validation/rescore_systems.py` (the original vs corrected tables in the paper are also produced by `benchmark/eval/report/paper_tables.py`) | the sixteen leaderboard job dirs, both cohort bundles |
 
 Each script's docstring gives its command line and the columns it reads.
 
@@ -58,6 +58,10 @@ python3 -I rescore_systems.py --grades <dir of job dirs> \
     --cohort original=<v1>/full750.csv --cohort corrected=<v2>/full750.csv \
     --part-a <out_dir>/cb_audit_partA_verdicts.csv --export <export.csv>
 ```
+
+`rescore_systems.py` honours `CLINICARE_REGRADE_ROOT` the way `score_clinicare.py` does: with it
+set, process grades come from that regrade of the same trajectories, which is what the paper's
+defect gaps use. The verdict is never taken from the overlay.
 
 Kappa intervals are percentile bootstrap intervals from 5,000 resamples of the sampled unit (the
 case for verdicts, the run for rubric items); proportions carry Wilson intervals.

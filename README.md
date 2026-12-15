@@ -211,6 +211,14 @@ a trial writes.
 | Per-scenario accuracy; results on the original and the corrected reference labels | `benchmark/eval/report/paper_tables.py` |
 | Policy grounding | `benchmark/eval/report/policy_grounding_summary.py` |
 | Evidence grounding and judge reliability | `benchmark/eval/metrics/grounding/`, `benchmark/eval/reliability/` (see [`benchmark/eval/README.md`](benchmark/eval/README.md)) |
+| Label-circularity sensitivity (Supplementary Information) | `benchmark/eval/report/extract_oracle_labels.py`, `extract_job_runs.py`, then `label_circularity.py` |
+| Clinician validation: blind review and calibration agreement, clinician vs judge on rubric items | `paper/clinician_validation/clinician_audit.py`, `agreement.py` |
+| Results with the clinician's verdict as the reference | `paper/clinician_validation/rescore_systems.py` |
+| Figures 1 to 6, Supplementary Figures 1, 2 and 4 | `paper/figures/` |
+
+The last four rows also need files a trial does not write (the label-generation runs, the clinician
+review export); [`paper/README.md`](paper/README.md) lists each script's inputs and command line.
+The demographic subgroup analysis is not in the repository yet.
 
 Two environment overlays change what the scripts read, without re-running the agents.
 `CLINICARE_REGRADE_ROOT` reads the process grades from a later regrade of the same trajectories.
@@ -223,6 +231,8 @@ results on the corrected reference labels were computed.
 | `paper_tables.py` | yes | no: pass each cohort file as `--cohort NAME=PATH` and it refuses to run with the variable set |
 | `passk_from_bundles.py` | no (it uses verdicts only) | yes |
 | `policy_grounding_summary.py` | no | no |
+| `paper/clinician_validation/rescore_systems.py` | yes | no: pass each cohort file as `--cohort NAME=PATH` |
+| `label_circularity.py` (via `extract_job_runs.py`) | no | no: it uses the labels stored with each trial |
 
 ```bash
 CLINICARE_GOLD_CSV=/path/to/clinicare-cohort-v2/full750.csv \
