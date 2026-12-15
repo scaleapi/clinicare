@@ -114,12 +114,12 @@ the deterministic subset only (no judge credentials, no spend).
 ```bash
 export OPENROUTER_API_KEY=...                         # or set it in .env
 uv run python benchmark/scripts/build_tasks.py        # prints "allowlisting openrouter.ai"
-uv run python scripts/run_sweep.py --systems openrouter:qwen/qwen3.8-max
-uv run python scripts/run_case.py --system openrouter:qwen/qwen3.8-max --task-id <task id> \
+uv run python scripts/run_sweep.py --systems openrouter:qwen/qwen3.8-max-0902
+uv run python scripts/run_case.py --system openrouter:qwen/qwen3.8-max-0902 --task-id <task id> \
     --jobs-dir jobs/openrouter --job-name <unique name>
 ```
 
-The job dir is named after the model (`cbench_sweep_openrouter-qwen-qwen3.8-max`). The `:online` variants are refused, because they search the web and CliniCARE runs with web access off. Claude, GPT and Gemini models run here too, but CliniCARE's published numbers for them come from each vendor's own CLI (the systems in `scripts/run_sweep.py`), so their opencode scores are not comparable to those.
+The job dir is named after the model (`cbench_sweep_openrouter-qwen-qwen3.8-max-0902`). The `:online` variants are refused, because they search the web and CliniCARE runs with web access off. Claude, GPT and Gemini models run here too, but CliniCARE's published numbers for them come from each vendor's own CLI (the systems in `scripts/run_sweep.py`), so their opencode scores are not comparable to those.
 
 ### Run one case (for wrappers such as MedHELM)
 

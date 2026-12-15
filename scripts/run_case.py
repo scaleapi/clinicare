@@ -8,7 +8,7 @@ it and picks up CliniCARE changes for free.
     uv run python scripts/run_case.py --system codex-gpt56sol --task-id <task id> \\
         --jobs-dir jobs/medhelm --job-name <unique name>
 
---system also takes `openrouter:<OpenRouter model id>` (e.g. openrouter:qwen/qwen3.8-max) to run
+--system also takes `openrouter:<OpenRouter model id>` (e.g. openrouter:qwen/qwen3.8-max-0902) to run
 any model OpenRouter serves on opencode; see OPENROUTER_PREFIX in run_sweep.py.
 
 .env is loaded here (real environment wins), so callers need not `set -a; source .env`.

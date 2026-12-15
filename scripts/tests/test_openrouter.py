@@ -36,7 +36,7 @@ import run_case
 import run_sweep
 
 TASK = "demo-task-000001"  # placeholder; never a real task id
-MODEL = "qwen/qwen3.8-max"
+MODEL = "qwen/qwen3.8-max-0902"
 
 _fails: list[str] = []
 
@@ -90,12 +90,19 @@ def main() -> int:
         '"webfetch":false' in cfg and '"openrouter":{"options":{"timeout":false}}' in cfg,
         cfg,
     )
-    check("tag is path-safe", s.tag == "openrouter-qwen-qwen3.8-max", s.tag)
+    check("tag is path-safe", s.tag == "openrouter-qwen-qwen3.8-max-0902", s.tag)
     variant = run_sweep.lookup("openrouter:meta-llama/llama-4-scout:free").tag
     check(
         "a :variant id gets a path-safe tag",
         variant == "openrouter-meta-llama-llama-4-scout-free",
         variant,
+    )
+    alias = run_sweep.lookup("openrouter:~moonshotai/kimi-pro-latest")
+    check(
+        "a ~latest alias is accepted, with a path-safe tag",
+        alias.model == "openrouter/~moonshotai/kimi-pro-latest"
+        and alias.tag == "openrouter--moonshotai-kimi-pro-latest",
+        f"{alias.model} {alias.tag}",
     )
     check("group is openrouter", s.group == "openrouter", s.group)
 
@@ -111,6 +118,8 @@ def main() -> int:
         "qwen/$(id)",
         "qwen/x`id`",
         "qwen/x|id",
+        "qwen/~x",  # `~` only leads an id (OpenRouter's ~latest aliases)
+        "~~qwen/x",
     ):
         msg = raises(run_sweep.lookup, f"openrouter:{bad}")
         check(

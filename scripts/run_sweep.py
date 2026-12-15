@@ -29,7 +29,7 @@ Usage:
   python scripts/run_sweep.py --dry-run                  # print harbor commands, run nothing
   python scripts/run_sweep.py --systems leaderboard         # the paper's 16 systems
   python scripts/run_sweep.py --systems claude-opus48,codex-gpt55
-  python scripts/run_sweep.py --systems openrouter:qwen/qwen3.8-max   # any OpenRouter model
+  python scripts/run_sweep.py --systems openrouter:qwen/qwen3.8-max-0902   # any OpenRouter model
   python scripts/run_sweep.py --tasks benchmark/tasks_dev_policy  # the dev subset
 """
 
@@ -412,20 +412,22 @@ SYSTEMS: list[System] = [
 
 # Any model OpenRouter serves, on opencode, named at run time instead of listed above:
 #     --systems openrouter:<OpenRouter model id>      (run_case.py: --system openrouter:<id>)
-# e.g. openrouter:qwen/qwen3.8-max. opencode calls OpenRouter directly with OPENROUTER_API_KEY, so
+# e.g. openrouter:qwen/qwen3.8-max-0902. opencode calls OpenRouter directly with OPENROUTER_API_KEY, so
 # no gateway is involved. A model with its own production CLI (Claude, GPT, Gemini) still runs on
 # that CLI in the systems above; on opencode its scores are not comparable to the paper's.
 OPENROUTER_PREFIX = "openrouter:"
-# `vendor/model`, optionally with a `:variant` (e.g. `:free`). Strict on purpose: harbor's opencode
+# `vendor/model`, optionally with a `:variant` (e.g. `:free`) or a leading `~` (OpenRouter's
+# "latest" aliases, e.g. `~moonshotai/kimi-pro-latest`). Strict on purpose: harbor's opencode
 # adapter puts the model into a shell command unquoted (`opencode --model=<model> run ...`), so
-# anything outside this set could run commands in the trial container.
-_OPENROUTER_ID = re.compile(r"[A-Za-z0-9._-]+/[A-Za-z0-9._:/-]*[A-Za-z0-9._:-]")
+# anything outside this set could run commands in the trial container. The `~` is safe there: it
+# follows `openrouter/`, and the shell expands `~` only at the start of a word.
+_OPENROUTER_ID = re.compile(r"~?[A-Za-z0-9._-]+/[A-Za-z0-9._:/-]*[A-Za-z0-9._:-]")
 _VENDOR_CLI_PREFIXES = ("anthropic/", "openai/", "google/")
 _NOTED_VENDOR_MODELS: set[str] = set()
 
 
 def openrouter_system(model_id: str) -> System:
-    """The System for one OpenRouter model id (as OpenRouter lists it, e.g. `qwen/qwen3.8-max`).
+    """The System for one OpenRouter model id (as OpenRouter lists it, e.g. `qwen/qwen3.8-max-0902`).
 
     The tag is the id made path-safe, because it names the job dir. Raises ValueError for an id
     that is malformed or that would search the web.
@@ -433,7 +435,7 @@ def openrouter_system(model_id: str) -> System:
     if not _OPENROUTER_ID.fullmatch(model_id):
         raise ValueError(
             f"{OPENROUTER_PREFIX}{model_id!r}: expected an OpenRouter model id such as "
-            f"{OPENROUTER_PREFIX}qwen/qwen3.8-max (letters, digits and . _ - / : only)"
+            f"{OPENROUTER_PREFIX}qwen/qwen3.8-max-0902 (letters, digits and . _ - / : only)"
         )
     if model_id.endswith(":online"):
         # OpenRouter's :online variant runs a web search on the server for every request, which no
