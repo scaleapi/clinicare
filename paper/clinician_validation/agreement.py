@@ -239,22 +239,18 @@ def cmd_judge(a: argparse.Namespace) -> None:
         report(f"{kind or 'all items'} ({len(runs)} runs)", list(runs.values()), rate_ci=False)
     if a.runs:
         runs_ = read_csv(a.runs)
-        # A run where the clinician marked no must-not item Yes but could not grade one of them has
-        # no clinician yes/no on "any defect". Derived from the items here as well, so that a runs
-        # file written before clinician_audit.py recorded "unknown" is read the same way.
+        print("\n== process defect (any must-not criterion violated), per run ==")
+        # The clinician's "no defect" means no must-not item was marked Yes. Count the runs where
+        # that "no" rests on an item the clinician could not grade, so the convention is visible.
         must_not = collections.defaultdict(list)
         for x in read_csv(a.items):
             if x["item_type"] == "must-not":
                 must_not[x["outlier_task_id"]].append(x["cb_grade"])
-        for r in runs_:
-            g = must_not.get(r["outlier_task_id"], [])
-            if "Yes" not in g and any(v not in ("Yes", "No") for v in g):
-                r["cb_defect"] = "unknown"
-        n_unknown = sum(r["cb_defect"] == "unknown" for r in runs_)
-        runs_ = [r for r in runs_ if r["cb_defect"] in ("yes", "no")]
-        print("\n== process defect (any must-not criterion violated), per run ==")
-        print(f"{len(runs_)} runs with a clinician yes/no; {n_unknown} left out "
-              "(no violation found, but a must-not item could not be graded)")
+        n_ungraded = sum(r["cb_defect"] == "no"
+                         and any(v not in ("Yes", "No") for v in must_not.get(r["outlier_task_id"], []))
+                         for r in runs_)
+        print(f"clinician 'no defect' = no must-not item marked Yes; in {n_ungraded} of those runs a "
+              "must-not item could not be graded (counted as no defect)")
         for name, sub in (("all runs", runs_),
                           ("correct-verdict runs", [r for r in runs_ if r["verdict_correct"] == "yes"]),
                           ("wrong-verdict runs", [r for r in runs_ if r["verdict_correct"] == "no"])):

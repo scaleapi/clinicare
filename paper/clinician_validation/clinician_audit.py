@@ -298,9 +298,6 @@ def main() -> None:
         jl = list(jitems.values())
         judge_defect_re = any(i["grade"] == "met" for i in jl if i["id"].startswith("N"))
         cb_n_yes = [k for k, v in parsed.items() if k.startswith("N") and v[0] == "Yes"]
-        # No violation found, but a must-not item the clinician could not grade: not a "no".
-        n_ungraded = [k for k in jitems if k.startswith("N") and parsed.get(k, ("",))[0] not in ("Yes", "No")]
-        cb_defect = "yes" if cb_n_yes else ("unknown" if n_ungraded else "no")
         j_n_met = [i["id"] for i in jl if i["id"].startswith("N") and i["grade"] == "met"]
         jp = process_pct(jl, lambda i: i["grade"] == "met")
         if abs(jp - float(judge["process_score"]["pct"])) > 0.1:
@@ -314,8 +311,10 @@ def main() -> None:
             "cb": cb_alias[r["CB ID"]], "scenario": scen,
             "agent_label": srow["agent_label"], "reference_label": srow["reference_label"],
             "verdict_correct": srow["verdict_correct"], "judge_defect": srow["judge_defect"],
-            "cb_defect": cb_defect,
-            "defect_agree": "" if cb_defect == "unknown" else ("yes" if cb_defect == srow["judge_defect"] else "no"),
+            # "no" means no must-not item was marked Yes. A run with a must-not item the clinician
+            # could not grade is still "no" here; agreement.py reports how many such runs there are.
+            "cb_defect": "yes" if cb_n_yes else "no",
+            "defect_agree": "yes" if bool(cb_n_yes) == (srow["judge_defect"] == "yes") else "no",
             "judge_must_not_met": " ".join(j_n_met), "cb_must_not_yes": " ".join(cb_n_yes),
             "judge_process_pct": f"{jp:.1f}",
             "cb_process_pct": f"{process_pct(jl, lambda i: parsed.get(i['id'], ('',))[0] == 'Yes'):.1f}",
@@ -380,18 +379,15 @@ def main() -> None:
     for (kind, d), c in sorted(collections.Counter((x["item_type"], x["direction"]) for x in gi if x["direction"]).items()):
         md.append(f"- {kind}, {d}: {c}")
     nr = len(runs)
-    decided = [x for x in runs if x["cb_defect"] != "unknown"]
     md += ["", f"Run level ({nr} runs):", "",
-           f"- Process defect (any must-not violated): CB and judge agree on {pct(sum(x['defect_agree'] == 'yes' for x in decided), len(decided))}"
-           f" of the runs where the CB reached a yes/no ({nr - len(decided)} left out: no violation found, "
-           "but a must-not item could not be graded)",
-           "", "| judge defect | verdict correct | runs | CB also finds a defect | CB finds no defect | CB undetermined |",
-           "|---|---|---:|---:|---:|---:|"]
+           f"- Process defect (any must-not violated): CB and judge agree on {pct(sum(x['defect_agree'] == 'yes' for x in runs), nr)}",
+           "", "| judge defect | verdict correct | runs | CB also finds a defect | CB finds no defect |",
+           "|---|---|---:|---:|---:|"]
     for jd in ("yes", "no"):
         for vc in ("yes", "no"):
             sub = [x for x in runs if x["judge_defect"] == jd and x["verdict_correct"] == vc]
             md.append(f"| {jd} | {vc} | {len(sub)} | {sum(x['cb_defect'] == 'yes' for x in sub)} | "
-                      f"{sum(x['cb_defect'] == 'no' for x in sub)} | {sum(x['cb_defect'] == 'unknown' for x in sub)} |")
+                      f"{sum(x['cb_defect'] == 'no' for x in sub)} |")
     diffs = [float(x["cb_process_pct"]) - float(x["judge_process_pct"]) for x in runs]
     md += ["", f"- Mean process score: judge {sum(float(x['judge_process_pct']) for x in runs) / nr:.1f}%, "
            f"CB {sum(float(x['cb_process_pct']) for x in runs) / nr:.1f}% (mean CB − judge {sum(diffs) / nr:+.1f} pts)"]

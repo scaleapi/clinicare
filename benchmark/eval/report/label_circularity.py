@@ -440,9 +440,11 @@ def fmt_p(p: float) -> str:
 
 
 def ranks(vals: dict[str, float]) -> dict[str, int]:
-    """Competition ranks: systems with equal accuracy share the best rank of the tie (1, 2, 2, 4),
-    so a tie is never reported as a rank change."""
-    return {s: 1 + sum(1 for o in vals.values() if o > v) for s, v in vals.items()}
+    """Ranks 1..n by descending accuracy. Systems with exactly equal accuracy get consecutive
+    ranks in the order they are listed in FAMILY, so a tie can show as a one-place rank change.
+    Kept as run for the paper; the report states it under the ranking table's introduction."""
+    order = sorted(vals, key=lambda s: -vals[s])
+    return {s: i + 1 for i, s in enumerate(order)}
 
 
 def separable_pairs(systems, correct, subset) -> tuple[int, int]:
@@ -580,8 +582,8 @@ def emit(out, oracle, strat, correct, pred, args):
     w(
         f"The {len(unan)} unanimous rows are a leave-one-vendor-out subset by construction: every "
         "label there survives deleting any one oracle. If the published ranking were an artefact of "
-        "vendor self-agreement, it would move when scored on this subset. Systems with equal accuracy "
-        "share a rank.\n\n"
+        "vendor self-agreement, it would move when scored on this subset. Systems with exactly "
+        "equal accuracy are ranked in listing order, so a tie can show as a one-place change.\n\n"
     )
     w(
         f"| System | Vendor in ensemble | All {n_tot} rows | Rank | Unanimous {len(unan)} | Rank | "
