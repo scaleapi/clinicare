@@ -228,6 +228,32 @@ def main() -> int:
         rr = pfb.score_arm([dict(d) for d in only_yes])
         b2 = pfb.emit({system: rr for _, system in pfb.ROWS})
         check("absent class renders as --", "-- & -- & -- & --" in b2, True)
+
+        # ---- $CLINICARE_GOLD_CSV: a usable cohort file re-scores; an unusable one is refused
+        write_trial(root, "ov", "t1", correct=1, gold="YES", verdict="YES")
+        write_trial(root, "ov", "t2", correct=0, gold="YES", verdict="NO")
+
+        def overlay(rows: list[str]) -> dict[str, dict]:
+            path = os.path.join(root, "cohort.csv")
+            with open(path, "w") as f:
+                f.write("\n".join(["task_id,expected_label", *rows]) + "\n")
+            os.environ["CLINICARE_GOLD_CSV"] = path
+            pfb._GOLD = None
+            try:
+                return pfb.read_bundle_local(root, "ov")
+            finally:
+                del os.environ["CLINICARE_GOLD_CSV"]
+                pfb._GOLD = None
+
+        got = overlay(["t1,no", "t2,NO"])
+        check(
+            "overlay re-scores against the file's labels",
+            {k: (v["gold"], v["correct"]) for k, v in got.items()},
+            {"t1": ("NO", 0), "t2": ("NO", 1)},
+        )
+        check_raises("overlay refuses an unknown label", lambda: overlay(["t1,MAYBE"]))
+        check_raises("overlay refuses a blank label", lambda: overlay(["t1,"]))
+        check_raises("overlay refuses a file with no rows", lambda: overlay([]))
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
