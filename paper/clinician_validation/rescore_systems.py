@@ -13,8 +13,9 @@ Two questions from the revision:
         --part-a cb_audit_partA_verdicts.csv --export <export.csv>
 
 --grades holds one directory per system, each with <trial>/verifier/grades_detail.json (the
-agent's parsed label and the judge's process grades) and, when present, reward.json. A Harbor job
-dir per system works. The first --cohort is the baseline the others are compared with. --part-a
+agent's parsed label), the judge's process grades in <trial>/verifier/process.json (or, in a tree
+regraded in one pass, inside grades_detail.json) and, when present, reward.json. A Harbor job dir
+per system works. The first --cohort is the baseline the others are compared with. --part-a
 and --export (see agreement.py) add the clinician-label columns; leave both out to skip them.
 
 Definitions follow benchmark/eval/report/paired_tests.py: accuracy over all trials; the defect gap
@@ -50,21 +51,28 @@ def sprung(graded: list[dict]) -> int:
                    and str(c.get("grade", "")).strip().lower() == "met" for c in graded))
 
 
+def read_json(path: str) -> dict:
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        return json.load(f)
+
+
 def load_system(path: str) -> dict[str, dict]:
     trials = {}
     for gd in glob.glob(os.path.join(path, "*", "verifier", "grades_detail.json")):
         trial = os.path.basename(os.path.dirname(os.path.dirname(gd)))
         with open(gd) as f:
             g = json.load(f)
-        rp = os.path.join(os.path.dirname(gd), "reward.json")
-        r = {}
-        if os.path.exists(rp):
-            with open(rp) as f:
-                r = json.load(f)
+        v = os.path.dirname(gd)
+        r = read_json(os.path.join(v, "reward.json"))
+        # Process grades are written after the run to verifier/process.json ("graded"); trees that
+        # were regraded in one pass carry them inside grades_detail.json ("process_graded") instead.
+        graded = read_json(os.path.join(v, "process.json")).get("graded") or g.get("process_graded") or []
         trials[trial.rsplit("__", 1)[0]] = {
             "pred": (g.get("agent_label") or "").strip().upper() or None,
             "stored_label": g.get("ground_truth_label"),
-            "defect": sprung(g.get("process_graded") or []),
+            "defect": sprung(graded),
             "report": r.get("report_present", 1),
             "stored_correct": r.get("outcome_correct"),
         }

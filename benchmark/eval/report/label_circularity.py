@@ -440,8 +440,9 @@ def fmt_p(p: float) -> str:
 
 
 def ranks(vals: dict[str, float]) -> dict[str, int]:
-    order = sorted(vals, key=lambda s: -vals[s])
-    return {s: i + 1 for i, s in enumerate(order)}
+    """Competition ranks: systems with equal accuracy share the best rank of the tie (1, 2, 2, 4),
+    so a tie is never reported as a rank change."""
+    return {s: 1 + sum(1 for o in vals.values() if o > v) for s, v in vals.items()}
 
 
 def separable_pairs(systems, correct, subset) -> tuple[int, int]:
@@ -478,19 +479,39 @@ def emit(out, oracle, strat, correct, pred, args):
         "model that served as an oracle. So the leaderboard could in principle be rewarding "
         "vendor self-agreement rather than clinical capability. This quantifies how much of it does.\n\n"
     )
+    # Everything the headline states is computed here, from the inputs, before it is written.
+    dissent = {t: strat[t]["dissenter"] for t in split}
+    mean_did, mean_gap, per_sys, placebo = did_statistic(split, dissent, correct)
+    p_perm, null = permutation_p(split, dissent, correct, mean_did, args.n_perm, args.seed)
+    acc, acc_u, acc_s = {}, {}, {}
+    for s in systems:
+        acc[s] = sum(correct[s].get(t, 0) for t in allrows) / len(allrows)
+        acc_u[s] = sum(correct[s].get(t, 0) for t in unan) / len(unan)
+        acc_s[s] = sum(correct[s].get(t, 0) for t in split) / len(split)
+    r_all, r_u = ranks(acc), ranks(acc_u)
+    xs = [acc[s] for s in systems]
+    ys = [acc_u[s] for s in systems]
+    zs = [acc_s[s] for s in systems]
+    fam_gain = [acc_u[s] - acc[s] for s in systems if FAMILY[s]]
+    neu_gain = [acc_u[s] - acc[s] for s in systems if not FAMILY[s]]
+    mf, mn = sum(fam_gain) / len(fam_gain), sum(neu_gain) / len(neu_gain)
+
     w("**Headline.** " if not args.defect_free else "**Headline (defect-free accuracy).** ")
     w(
-        "The effect is real but confined. On the ~74% of rows where the ensemble was unanimous, the "
-        "label does not depend on any single vendor's vote and there is nothing to be circular about; "
-        "restricted to those rows the leaderboard ordering is stable. On the ~25% of "
-        "rows where the ensemble split 2-vs-1 — the rows where one vendor's vote *is* pivotal — "
-        "systems do measurably better when their own vendor was in the winning pair, by about "
-        "10 pp beyond what row difficulty alone explains — a real effect, robust, and not a null.\n\n"
-        "But it does not accumulate into a leaderboard advantage. Every vendor is the lone dissenter "
-        "on roughly a third of the contested rows, so the effect redistributes accuracy within them "
-        "rather than lifting any vendor's average: deleting all the contested rows moves the ten "
-        "vendor systems and the six disinterested ones by nearly the same amount, to within a fifth of a "
-        "point. Section 7 states precisely what that licenses.\n\n"
+        f"On the {100 * len(unan) / n_tot:.1f}% of rows where the ensemble was unanimous, the label "
+        "does not depend on any single vendor's vote and there is nothing to be circular about; the "
+        f"leaderboard ordering on those rows alone has Spearman rho = {spearman(xs, ys):.3f} with the "
+        f"ordering on all rows. On the {100 * len(split) / n_tot:.1f}% of rows where the ensemble "
+        "split 2-vs-1 — the rows where one vendor's vote *is* pivotal — the vendor systems' accuracy "
+        "with their own vendor in the winning pair, minus their accuracy with it dissenting, is "
+        f"{fmt_pp(mean_did)} pp beyond what row difficulty alone explains (permutation p = "
+        f"{fmt_p(p_perm)}).\n\n"
+        f"Deleting all the contested rows moves the {len(fam_gain)} vendor systems by {fmt_pp(mf)} pp "
+        f"and the {len(neu_gain)} systems with no oracle in the ensemble by {fmt_pp(mn)} pp, a "
+        f"difference of {fmt_pp(mf - mn)} pp. Section 8 states what that licenses.\n\n"
+        "*The tables and figures in this report are computed from the inputs. The commentary around "
+        "them in sections 2–8 is fixed text written for the run reported in the paper; on any other "
+        "input, check it against the tables.*\n\n"
     )
     if args.defect_free:
         w(
@@ -555,21 +576,12 @@ def emit(out, oracle, strat, correct, pred, args):
     )
 
     # ---- 2. accuracy + ranking by stratum
-    dissent = {t: strat[t]["dissenter"] for t in split}
-    mean_did, mean_gap, per_sys, placebo = did_statistic(split, dissent, correct)
-
-    acc, acc_u, acc_s = {}, {}, {}
-    for s in systems:
-        acc[s] = sum(correct[s].get(t, 0) for t in allrows) / len(allrows)
-        acc_u[s] = sum(correct[s].get(t, 0) for t in unan) / len(unan)
-        acc_s[s] = sum(correct[s].get(t, 0) for t in split) / len(split)
-    r_all, r_u = ranks(acc), ranks(acc_u)
-
     w("## 2. The circularity-free leaderboard\n\n")
     w(
         f"The {len(unan)} unanimous rows are a leave-one-vendor-out subset by construction: every "
         "label there survives deleting any one oracle. If the published ranking were an artefact of "
-        "vendor self-agreement, it would move when scored on this subset. It does not.\n\n"
+        "vendor self-agreement, it would move when scored on this subset. Systems with equal accuracy "
+        "share a rank.\n\n"
     )
     w(
         f"| System | Vendor in ensemble | All {n_tot} rows | Rank | Unanimous {len(unan)} | Rank | "
@@ -590,9 +602,6 @@ def emit(out, oracle, strat, correct, pred, args):
         f"**{fmt_pct(sum(acc_u.values()) / len(systems))}** | | | "
         f"**{fmt_pct(sum(acc_s.values()) / len(systems))}** |\n\n"
     )
-    xs = [acc[s] for s in systems]
-    ys = [acc_u[s] for s in systems]
-    zs = [acc_s[s] for s in systems]
     moves = [abs(r_all[s] - r_u[s]) for s in systems]
     moved = sum(1 for m in moves if m)
     maxmove = max(moves)
@@ -610,9 +619,6 @@ def emit(out, oracle, strat, correct, pred, args):
     for label, subset in (("all rows", allrows), ("circularity-free rows only", unan)):
         sig, pairs = separable_pairs(systems, correct, subset)
         w(f"- Separable system pairs (exact McNemar, p<0.05), {label}: {sig}/{pairs}\n")
-    fam_gain = [acc_u[s] - acc[s] for s in systems if FAMILY[s]]
-    neu_gain = [acc_u[s] - acc[s] for s in systems if not FAMILY[s]]
-    mf, mn = sum(fam_gain) / len(fam_gain), sum(neu_gain) / len(neu_gain)
     fam_dr = sum(r_all[s] - r_u[s] for s in systems if FAMILY[s]) / len(fam_gain)
     neu_dr = sum(r_all[s] - r_u[s] for s in systems if not FAMILY[s]) / len(neu_gain)
     w(
@@ -737,7 +743,6 @@ def emit(out, oracle, strat, correct, pred, args):
 
     # ---- 5. pooled effect
     w("## 5. Pooled effect, significance and power\n\n")
-    p_perm, null = permutation_p(split, dissent, correct, mean_did, args.n_perm, args.seed)
     mean_null = sum(null) / len(null)
     null_sd = (
         math.sqrt(sum((x - mean_null) ** 2 for x in null) / (len(null) - 1))
@@ -841,7 +846,7 @@ def emit(out, oracle, strat, correct, pred, args):
             )
         w(
             "\nThese are the two rows a reviewer will look at first, and they carry the largest raw "
-            "gaps in the table. That is the expected shape under *either* explanation in section 7: "
+            "gaps in the table. That is the expected shape under *either* explanation in section 8: "
             "a model is maximally correlated with itself.\n\n"
         )
 
@@ -1033,7 +1038,8 @@ def emit(out, oracle, strat, correct, pred, args):
         "the lone dissenter on a large share of the contested rows, the effect largely redistributes "
         "rather than accumulates (section 6).\n"
         f"- Scored on only those rows the ordering is stable, not identical: Spearman "
-        f"{spearman(xs, ys):.3f}, {n_one} systems shift by one place and one by {maxmove}, every "
+        f"{spearman(xs, ys):.3f}, {len(systems) - moved} of {len(systems)} systems hold their rank, "
+        f"{n_one} shift by one place and the largest move is {maxmove}, every "
         "shift between systems whose confidence intervals overlap. **The published ranking is not "
         "an artefact of who wrote the labels**, whichever explanation above is correct — and that, "
         "not the absence of an effect, is the defensible claim.\n"

@@ -2,9 +2,11 @@
 
 Reference labels were seeded by a 3-oracle ensemble (`claude-opus-4-8` / `gpt-5.5` / `gemini-3.1-pro-preview`), and 10 of the 16 leaderboard systems come from those same three vendors — two of them running the *identical* model that served as an oracle. So the leaderboard could in principle be rewarding vendor self-agreement rather than clinical capability. This quantifies how much of it does.
 
-**Headline.** The effect is real but confined. On the ~74% of rows where the ensemble was unanimous, the label does not depend on any single vendor's vote and there is nothing to be circular about; restricted to those rows the leaderboard ordering is stable. On the ~25% of rows where the ensemble split 2-vs-1 — the rows where one vendor's vote *is* pivotal — systems do measurably better when their own vendor was in the winning pair, by about 10 pp beyond what row difficulty alone explains — a real effect, robust, and not a null.
+**Headline.** On the 73.9% of rows where the ensemble was unanimous, the label does not depend on any single vendor's vote and there is nothing to be circular about; the leaderboard ordering on those rows alone has Spearman rho = 0.973 with the ordering on all rows. On the 24.5% of rows where the ensemble split 2-vs-1 — the rows where one vendor's vote *is* pivotal — the vendor systems' accuracy with their own vendor in the winning pair, minus their accuracy with it dissenting, is +10.4 pp beyond what row difficulty alone explains (permutation p = <0.001).
 
-But it does not accumulate into a leaderboard advantage. Every vendor is the lone dissenter on roughly a third of the contested rows, so the effect redistributes accuracy within them rather than lifting any vendor's average: deleting all the contested rows moves the ten vendor systems and the six disinterested ones by nearly the same amount, to within a fifth of a point. Section 7 states precisely what that licenses.
+Deleting all the contested rows moves the 10 vendor systems by +5.3 pp and the 6 systems with no oracle in the ensemble by +5.5 pp, a difference of -0.2 pp. Section 8 states what that licenses.
+
+*The tables and figures in this report are computed from the inputs. The commentary around them in sections 2–8 is fixed text written for the run reported in the paper; on any other input, check it against the tables.*
 
 ## 1. How the oracle ensemble voted, and when a single vendor is pivotal
 
@@ -28,7 +30,7 @@ Two things are worth separating here. The label pipeline did include boundary re
 
 ## 2. The circularity-free leaderboard
 
-The 554 unanimous rows are a leave-one-vendor-out subset by construction: every label there survives deleting any one oracle. If the published ranking were an artefact of vendor self-agreement, it would move when scored on this subset. It does not.
+The 554 unanimous rows are a leave-one-vendor-out subset by construction: every label there survives deleting any one oracle. If the published ranking were an artefact of vendor self-agreement, it would move when scored on this subset. Systems with equal accuracy share a rank.
 
 | System | Vendor in ensemble | All 750 rows | Rank | Unanimous 554 | Rank | Rank Δ | Split 184 |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -39,7 +41,7 @@ The 554 unanimous rows are a leave-one-vendor-out subset by construction: every 
 | codex-gpt56sol | openai | 73.2 | 5 | 79.8 [76.2–82.9] | 2 | +3 | 56.0 |
 | gemini-36flash | google | 72.9 | 6 | 77.8 [74.2–81.1] | 7 | -1 | 62.0 |
 | gemini-31pro | google **(same model)** | 72.7 | 7 | 78.0 [74.3–81.2] | 6 | +1 | 59.2 |
-| gemini-35flash | google | 71.9 | 8 | 76.4 [72.6–79.7] | 9 | -1 | 60.3 |
+| gemini-35flash | google | 71.9 | 8 | 76.4 [72.6–79.7] | 8 | 0 | 60.3 |
 | codex-gpt54 | openai | 71.1 | 9 | 76.4 [72.6–79.7] | 8 | +1 | 57.1 |
 | opencode-ds4flash | — | 70.7 | 10 | 75.1 [71.3–78.5] | 10 | 0 | 58.7 |
 | opencode-ds4pro | — | 68.7 | 11 | 74.2 [70.4–77.7] | 11 | 0 | 54.3 |
@@ -50,7 +52,7 @@ The 554 unanimous rows are a leave-one-vendor-out subset by construction: every 
 | opencode-qwen37 | — | 65.3 | 16 | 71.7 [67.8–75.3] | 15 | +1 | 48.4 |
 | **mean** | | **70.7** | | **76.1** | | | **56.7** |
 
-- All 750 rows vs the circularity-free 554: Spearman rho = 0.973, Kendall tau = 0.899. 4 of 16 systems hold their exact rank, 11 shift by a single place, and the largest move is 3 places
+- All 750 rows vs the circularity-free 554: Spearman rho = 0.973, Kendall tau = 0.899. 5 of 16 systems hold their exact rank, 10 shift by a single place, and the largest move is 3 places
 - All 750 rows vs the 184 contested rows: Spearman rho = 0.861, Kendall tau = 0.724
 - Separable system pairs (exact McNemar, p<0.05), all rows: 65/120
 - Separable system pairs (exact McNemar, p<0.05), circularity-free rows only: 57/120
@@ -62,10 +64,10 @@ This is the question the ranking table above is really answering, so it is worth
 |---|---:|---:|---:|---:|
 | vendor = anthropic | 2 | 51/184 (28%) | +4.4 pp | -1.0 |
 | vendor = openai | 5 | 89/184 (48%) | +5.9 pp | +0.6 |
-| vendor = google | 3 | 44/184 (24%) | +4.9 pp | -0.3 |
-| **all vendor systems** | **10** | | **+5.3 pp** | **+0.0** |
+| vendor = google | 3 | 44/184 (24%) | +4.9 pp | +0.0 |
+| **all vendor systems** | **10** | | **+5.3 pp** | **+0.1** |
 | no oracle in the ensemble | 6 | — | +5.5 pp | +0.0 |
-| **difference (vendor − none)** | | | **-0.2 pp** | **+0.0** |
+| **difference (vendor − none)** | | | **-0.2 pp** | **+0.1** |
 
 Read the sign carefully. Dropping the contested rows is worth 5.3 pp to the ten vendor systems and 5.5 pp to the disinterested six, so **including** them is worth **+0.2 pp to the vendor systems** — a small advantage, in the circularity direction, not zero. That is the number that reaches the leaderboard, and it is an order of magnitude below the +10.4 pp measured *inside* the contested rows. Section 6 explains why the two differ so much.
 
@@ -150,7 +152,7 @@ The effect keeps its sign and rough size under every variant, so it is not an ar
 | codex-gpt55 | `gpt-5.5` | 67/95 | 43/89 | **+22.2** | [+8.0, +35.2] | 0.003 |
 | gemini-31pro | `gemini-3.1-pro-preview` | 90/140 | 19/44 | **+21.1** | [+4.4, +36.5] | 0.015 |
 
-These are the two rows a reviewer will look at first, and they carry the largest raw gaps in the table. That is the expected shape under *either* explanation in section 7: a model is maximally correlated with itself.
+These are the two rows a reviewer will look at first, and they carry the largest raw gaps in the table. That is the expected shape under *either* explanation in section 8: a model is maximally correlated with itself.
 
 ## 6. Why a 10 pp effect moves the leaderboard by a fifth of a point
 
@@ -225,6 +227,6 @@ The placebo removes generic difficulty but not vendor-specific difficulty, which
 
 - The effect cannot reach the 74% of rows whose label survives dropping any one vendor.
 - It does not inflate any vendor's headline accuracy: dropping the contested rows entirely is worth +5.3 pp to the ten vendor systems and +5.5 pp to the six disinterested ones, so including them is worth **+0.2 pp to the vendor systems** — a small advantage in the circularity direction, not zero. Because a vendor is the lone dissenter on a large share of the contested rows, the effect largely redistributes rather than accumulates (section 6).
-- Scored on only those rows the ordering is stable, not identical: Spearman 0.973, 11 systems shift by one place and one by 3, every shift between systems whose confidence intervals overlap. **The published ranking is not an artefact of who wrote the labels**, whichever explanation above is correct — and that, not the absence of an effect, is the defensible claim.
+- Scored on only those rows the ordering is stable, not identical: Spearman 0.973, 5 of 16 systems hold their rank, 10 shift by one place and the largest move is 3, every shift between systems whose confidence intervals overlap. **The published ranking is not an artefact of who wrote the labels**, whichever explanation above is correct — and that, not the absence of an effect, is the defensible claim.
 - The honest framing is a bounded, disclosed effect on a quarter of the rows with a stated identification limit, which is stronger than a null nobody believes.
 
