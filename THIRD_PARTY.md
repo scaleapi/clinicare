@@ -73,6 +73,17 @@ United States Government agency is claimed or implied.
 | `samhsa-tip63-moud.md` | TIP 63: Medications for Opioid Use Disorder |
 
 
+## Fonts in the figure scripts
+
+`paper/figures/` bundles the fonts its scripts draw with, so a figure rebuilds the same on any
+machine. Both are under the SIL Open Font License 1.1, which permits redistribution; neither is
+covered by the MIT grant in LICENSE.
+
+| Files | Font | Copyright |
+| :-- | :-- | :-- |
+| `GeistMono.ttf` | Geist Mono | 2024 The Geist Project Authors (https://github.com/vercel/geist-font) |
+| `HostGrotesk.ttf`, `HGStatic-Regular.ttf`, `HGStatic-Bold.ttf` | Host Grotesk | 2023 The Host Grotesk Project Authors (https://github.com/Element-Type/HostGrotesk) |
+
 ## Patient data
 
 No patient data appears in this repository. MIMIC-IV, MIMIC-IV-Note and MIMIC-IV-ED are distributed
