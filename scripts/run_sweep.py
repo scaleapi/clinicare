@@ -360,6 +360,14 @@ SYSTEMS: list[System] = [
         WEB_OFF_CODEX,
     ),
     System(
+        "codex-gpt61sol",
+        "medhelm",
+        ["-a", "clinicare_core.agents.codex_mcp_fix:CodexMcpFixed"],
+        "openai/gpt-6.1-sol",
+        "openai",
+        WEB_OFF_CODEX,
+    ),
+    System(
         "gemini-38flash",
         "medhelm",
         ["-a", "clinicare_core.agents.gemini_no_web:GeminiNoWeb"],
