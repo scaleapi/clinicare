@@ -40,6 +40,7 @@ Tests: benchmark/eval/tests/test_passk_from_bundles.py (no bundles required).
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import re
@@ -71,6 +72,42 @@ def _prefix(attempt_ix: int, system: str) -> str:
     return f"{ATTEMPT_PREFIX[attempt_ix]}-clinicare-{system}-v3"
 
 
+_GOLD: dict[str, str] | None = None
+
+
+def _gold_overlay() -> dict[str, str]:
+    """{task_id: reference label} from $CLINICARE_GOLD_CSV (the bundle's full750.csv), or {}.
+
+    Scores existing attempts against a corrected cohort: correctness becomes verdict == label, the
+    comparison the verifier made. Same variable and same rule as score_clinicare; kept as its own
+    few lines so this script stays runnable on bundles alone.
+    """
+    global _GOLD
+    if _GOLD is None:
+        gold: dict[str, str] = {}
+        path = os.environ.get("CLINICARE_GOLD_CSV")
+        if path:
+            with open(path, newline="") as f:
+                reader = csv.DictReader(f)
+                if not {"task_id", "expected_label"} <= set(reader.fieldnames or []):
+                    raise SystemExit(
+                        f"REFUSING: {path} needs task_id and expected_label columns "
+                        "(pass full750.csv; dev148.csv lists membership only)"
+                    )
+                for r in reader:
+                    label = (r.get("expected_label") or "").strip().upper()
+                    if label not in CLASS_ORDER:
+                        raise SystemExit(
+                            f"REFUSING: {path}: {r.get('task_id')!r} has label {label!r}, "
+                            f"not one of {CLASS_ORDER}"
+                        )
+                    gold[r["task_id"]] = label
+            if not gold:
+                raise SystemExit(f"REFUSING: {path}: no rows with task_id and expected_label")
+        _GOLD = gold  # cached only once the whole file has passed
+    return _GOLD
+
+
 def read_bundle_local(root: str, prefix: str) -> dict[str, dict]:
     """-> {task_id: {correct, gold, verdict}} for one bundle directory.
 
@@ -89,6 +126,9 @@ def read_bundle_local(root: str, prefix: str) -> dict[str, dict]:
         rec = _read_trial(os.path.join(e.path, "verifier"))
         if rec is None:
             continue
+        gold = _gold_overlay().get(tid)
+        if gold:
+            rec["gold"], rec["correct"] = gold, int(rec["verdict"] == gold)
         if tid in out:
             raise SystemExit(
                 f"REFUSING: {prefix} has two graded dirs for {tid}; each attempt's job dir "

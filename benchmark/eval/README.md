@@ -40,6 +40,9 @@ eval/
 │   ├── score_clinicare.py            models × metrics table (accuracy, F1, cost, efficiency)
 │   ├── passk_from_bundles.py         repeated-run reliability (pass^k / pass@k) LaTeX blocks
 │   ├── paired_tests.py               pairwise McNemar, tiers, re-ranking, instrument reliability
+│   ├── extract_oracle_labels.py      each labelling oracle's verdict per task  ┐ label-circularity
+│   ├── extract_job_runs.py           per-(system, task) verdict table          │ sensitivity analysis
+│   ├── label_circularity.py          strata, leave-one-vendor-out, DiD, power  ┘ (see ../../paper/)
 │   └── policy_grounding_summary.py   policy sweep summary + corpus-gap analysis
 ├── tests/                    test suites for the eval code (run them directly; no pytest needed)
 │   ├── test_verdict.py           the PRIMARY reward: verdict extraction + 4-class match
@@ -80,10 +83,12 @@ python $HCE/metrics/process.py jobs/<job>                    # grade
 python $HCE/metrics/policy_support.py jobs/<job>             # policy citation support
 python $HCE/report/score_clinicare.py jobs/<job> --csv out.csv
 python $HCE/report/paired_tests.py jobs/<job>                # can system A be ranked above B?
+python $HCE/report/paper_tables.py 'jobs/*' --out tables/    # per-scenario table; --cohort compares label sets
 python $HCE/tests/test_verdict.py                            # primary-reward contract
 python $HCE/tests/test_policy_grounding.py                   # deterministic policy tests
 python $HCE/tests/test_evidence.py                           # evidence extractor tests
 python $HCE/tests/test_paired_tests.py                       # paired-statistics tests
+python $HCE/tests/test_paper_tables.py                       # per-scenario / label-overlay tests
 python $HCE/tests/test_grounding_scope.py                    # R_retrieval scope + bash code-mode parsing
 python $HCE/tests/test_insight_grounding_cited.py            # which evidence reaches the P_claim judge
 ```
