@@ -241,9 +241,10 @@ _BASH_TOOL_REF = re.compile(
 )
 # Scope ids the script passes, however it passes them: `subject_id=1`, `"subject_id": 1`,
 # `subject_id = 1`, `WHERE subject_id = 1`. Only ids that are plausibly arguments (an
-# 8-digit MIMIC id) are kept.
+# 8-digit MIMIC id) are kept. Case-insensitive, as _SCOPE_IN is: SQL keywords and column names
+# are, so `WHERE SUBJECT_ID = 1` names a patient just as `subject_id = 1` does.
 _SCOPE_ARG = {
-    k: re.compile(rf"""\b{k}\b["']?\s*[:=]\s*["']?(\d{{6,}})""")
+    k: re.compile(rf"""\b{k}\b["']?\s*[:=]\s*["']?(\d{{6,}})""", re.I)
     for k in ("subject_id", "hadm_id", "stay_id")
 }
 # `subject_id IN (1, 2)` in SQL.

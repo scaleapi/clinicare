@@ -7,7 +7,7 @@ applicable, encounter and temporal scope". These tests pin down exactly what the
   2. a read of another admission of the SAME patient is credited but counted as `other_encounter`
      (encounter scope reported, not enforced — multi-admission scenarios need those reads);
   3. a call that names no subject_id (get_note by note_id) is credited and counted `unscoped`;
-  4. run_sql scope is read from the query text (`subject_id = N`, `IN (...)`);
+  4. run_sql scope is read from the query text (`subject_id = N`, `IN (...)`), in any letter case;
   5. the case ids come from the task instruction in both phrasings the scenarios use;
   7. a run is grounding-scoreable (the paper's denominator) only with a report and at least one
      patient record in its trace;
@@ -87,6 +87,11 @@ check("IN (...) parsed", cs["hadm_id"] == {"20449658", "20449659"}, str(cs))
 st = _scope_stats()
 pred = retrieved_tables([obs("run_sql", {"query": "SELECT * FROM labevents WHERE subject_id = 12014968"})], CASE, st)
 check("in-scope SQL credited", "labevents" in pred and st["in_scope"] == 1, str((pred, st)))
+cs = call_scope(obs("run_sql", {"query": "SELECT * FROM labevents WHERE SUBJECT_ID = 99999999 AND Hadm_Id=20449658"}))
+check("column names match in any case", cs["subject_id"] == {"99999999"} and cs["hadm_id"] == {"20449658"}, str(cs))
+st = _scope_stats()
+pred = retrieved_tables([obs("run_sql", {"query": "SELECT * FROM labevents WHERE SUBJECT_ID = 99999999"})], CASE, st)
+check("uppercase wrong-patient SQL credits nothing", "labevents" not in pred and st["wrong_patient"] == 1, str((pred, st)))
 
 print("5. case ids come from the instruction, both phrasings")
 msg_eq = "For the ICU stay subject_id=12014968, hadm_id=20449658, did this patient ...\n\n---\n\n## env (ids here are examples: subject_id=10001217)"

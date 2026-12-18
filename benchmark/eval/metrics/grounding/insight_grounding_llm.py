@@ -301,6 +301,13 @@ def resolve_citations(
         # `list_orders`; result transcribed in DS-11) — and each is a citation of its own. Resolved
         # as one handle, the note id would win the tier below and the order row would never reach
         # the judge. Each part is resolved separately and the handle gets their union.
+        # A "," is NOT a separator, and a tool named beside a record id or timestamp in the same
+        # part is not resolved on its own: there the tool usually qualifies the record
+        # (`get_note`, note_id `16275349-DS-16`; `get_lab_timeline`, 2180-01-29 20:00), and
+        # resolving it too would send every call of that tool to the judge and credit rows the
+        # claim never cited. The cost is that a part naming two sources with a comma
+        # (`list_orders`, result transcribed in DS-11) reaches the judge with the more specific
+        # one only, so this resolver can under-credit such a citation and cannot over-credit it.
         found: set[int] = set()
         for part in h.split(";"):
             hl = part.strip().strip("`*_[]()")
