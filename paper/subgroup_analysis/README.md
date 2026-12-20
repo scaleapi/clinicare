@@ -46,7 +46,7 @@ Tables go to `DATA/tables/`. The scripts print the figures the text quotes.
 | `pull_demo.py` | Joins each case to MIMIC `patients` and `admissions`. Admission fields (race, insurance, language, marital status) come from the index admission. The two patient-level scenarios (`renal-trajectory`, `frequent-admitter`) take the patient's most common value, within the case window when there is one, except marital status, which is read from the index admission only and so is empty for these 60 cases. Cases scoped to a note get their patient from the admission. Age is `anchor_age + year(admittime) - anchor_year`, at the index admission, or at the patient's last admission for the patient-level scenarios. |
 | `pull_density.py` | Chart volume per case: lab rows and length of stay. |
 | `prep.py` | Collapses the 27 raw race strings to six groups, and builds the insurance, language and age groups and the four outcomes. Overcommitment is defined only on cases whose reference label is Indeterminate and over-abstention only on cases whose reference label is definitive. A run with no verdict counts as incorrect. |
-| `stats_core.py` | A linear probability model (risk difference in points) and a logit (odds ratio, joint Wald test), both with standard errors clustered on the case, since every case is answered by all sixteen systems. Three specifications: unadjusted, scenario and system fixed effects, and adding reference-label fixed effects. Minimum detectable difference is 2.80 × the standard error (80% power, two-sided 0.05). Also Wilson intervals and the Holm correction. |
+| `stats_core.py` | A linear probability model (risk difference in points) and a logit (odds ratio, joint Wald test), both with standard errors clustered on the case, since every case is answered by all sixteen systems. Three specifications: unadjusted, scenario and system fixed effects, and adding reference-label fixed effects. Minimum detectable difference is 2.80 × the standard error (80% power, two-sided 0.05). Also an interval for a raw rate, clustered on the case, and the Holm correction. |
 | `subgroup_analysis.py` | The 20 omnibus tests (4 outcomes × 5 attributes), Holm-corrected, under scenario and system fixed effects. Levels with fewer than 10 cases are dropped. Re-clusters on the patient as a sensitivity check. |
 | `extras.py` | Age per decade, case mix by race group, per-system gaps, and the asymptotic subgroup × system interaction tests. |
 | `perm.py` | Re-tests the interactions by shuffling the subgroup label across cases within each scenario. |
@@ -73,8 +73,8 @@ published section was.
 - The accuracy gap for missing race with reference-label fixed effects, −3.3 points (P = 0.45).
   This is the Unknown vs White row of `subgroup_effects.csv`, from the model with all six race
   groups. `focus.py` also prints a fit on the Unknown and White cases alone, −3.0 (P = 0.50).
-- No subgroup × system interaction survives the permutation test (smallest Holm-corrected
-  P = 0.16 over the eight largest).
+- No subgroup × system interaction survives the permutation test. The eight largest of the 48
+  screened were re-tested; corrected over all 48, the smallest Holm-corrected P is 0.95.
 
 Two of these depend on choices the first version of this reconstruction got wrong and that were
 then found by matching the published numbers: age for the patient-level scenarios is taken at

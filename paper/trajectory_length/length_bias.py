@@ -88,8 +88,13 @@ def load_runs(grades: str, cohort: dict[str, tuple[str, str]]) -> list[dict]:
             src = read_json(os.path.join(REGRADE_ROOT, system, trial, "grades_detail.json")) if REGRADE_ROOT else {}
             if not src.get("process_graded"):
                 src = own
-            graded = src.get("process_graded") or read_json(os.path.join(v, "process.json")).get("graded") or []
-            chars = src.get("trajectory_chars")
+            if src.get("process_graded"):
+                graded, chars = src["process_graded"], src.get("trajectory_chars")
+                chunked = bool(src.get("process_chunk_info") or src.get("chunk_info"))
+            else:
+                # The process grader's own file (metrics/process.py), which holds all three.
+                pj = read_json(os.path.join(v, "process.json"))
+                graded, chars, chunked = pj.get("graded") or [], pj.get("trajectory_chars"), bool(pj.get("chunk_info"))
             if not chars or not graded:
                 continue
             label, scenario = cohort[task]
@@ -97,7 +102,7 @@ def load_runs(grades: str, cohort: dict[str, tuple[str, str]]) -> list[dict]:
                 "system": system, "scenario": scenario or own.get("case_id") or "", "task": task,
                 "flag": sprung(graded), "chars": int(chars), "x": math.log2(int(chars)),
                 "correct": int(((own.get("agent_label") or "").strip().upper() or None) == label),
-                "chunked": bool(src.get("process_chunk_info")),
+                "chunked": chunked,
             })
     return runs
 

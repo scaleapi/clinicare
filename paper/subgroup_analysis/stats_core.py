@@ -43,10 +43,14 @@ def logit(s, outcome, attr, spec):
     except Exception:
         return None, []
 
-def wilson(k, n, z=1.96):
-    if n == 0: return (np.nan, np.nan)
-    p = k / n; c = (p + z*z/(2*n)) / (1 + z*z/n); h = z*np.sqrt(p*(1-p)/n + z*z/(4*n*n)) / (1 + z*z/n)
-    return c - h, c + h
+def cluster_ci(y, groups, z=1.96):
+    """Mean of y with an interval from the standard error clustered on `groups` (the case)."""
+    y = np.asarray(y, float); n = len(y); mu = y.mean()
+    tot = pd.Series(y - mu).groupby(np.asarray(groups)).sum()
+    g = len(tot)
+    if g < 2: return (np.nan, np.nan)
+    se = np.sqrt((tot ** 2).sum() * g / (g - 1)) / n
+    return mu - z*se, mu + z*se
 
 def holm(p):
     p = np.asarray(p, float); o = np.argsort(p); m = len(p); adj = np.empty(m); run = 0

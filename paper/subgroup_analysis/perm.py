@@ -7,7 +7,8 @@ import statsmodels.formula.api as smf
 from stats_core import REF, usable, wald, holm
 d = sys.argv[1]; T = os.path.join(d, "tables"); B = int(sys.argv[2]) if len(sys.argv) > 2 else 300; TOP = int(sys.argv[3]) if len(sys.argv) > 3 else 30
 a = pd.read_csv(os.path.join(d, "analysis.csv"), dtype={"subject_id": str})
-it = pd.read_csv(os.path.join(T, "interaction_tests.csv")).head(TOP)    # the interactions actually screened
+full = pd.read_csv(os.path.join(T, "interaction_tests.csv"))            # every interaction screened
+it = full.head(TOP)                                                      # the largest, re-tested here
 rng = np.random.default_rng(0)
 
 def chi2(ss):
@@ -31,6 +32,10 @@ for _, r in it.iterrows():
     null = np.array(null)
     res.append(dict(outcome=o, attribute=attr, level=lvl, chi2=obs, df=r.df, p_asymptotic=r.p_asymptotic,
                     null_median=np.median(null), p_perm=(1 + (null >= obs).sum()) / (B + 1)))
-res = pd.DataFrame(res); res["p_perm_holm"] = holm(res.p_perm)
+res = pd.DataFrame(res)
+# Holm over every interaction screened, not only those re-tested: they were chosen as the largest
+# of that family, so the ones not re-tested enter the correction with p = 1.
+p_all = np.ones(len(full)); p_all[:len(res)] = res.p_perm
+res["p_perm_holm"] = holm(p_all)[:len(res)]
 res.to_csv(os.path.join(T, "interaction_permutation.csv"), index=False)
 print(res.round(4).to_string(index=False))

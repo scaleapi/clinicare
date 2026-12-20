@@ -1,9 +1,9 @@
-"""Step 4. Main tables. For each outcome x attribute: raw rates (Wilson CIs), adjusted risk differences
+"""Step 4. Main tables. For each outcome x attribute: raw rates (intervals clustered on the case), adjusted risk differences
 (LPM, cluster-robust CIs) and MDEs under three specifications, odds ratios (logit), and the 20 omnibus
 joint Wald tests, Holm-corrected. Writes subgroup_effects.csv, omnibus_tests.csv, level_effects_holm.csv."""
 import sys, os
 import numpy as np, pandas as pd
-from stats_core import SPECS, REF, Z80, usable, lpm, logit, wald, wilson, holm
+from stats_core import SPECS, REF, Z80, usable, lpm, logit, wald, cluster_ci, holm
 d = sys.argv[1]; T = os.path.join(d, "tables"); os.makedirs(T, exist_ok=True)
 a = pd.read_csv(os.path.join(d, "analysis.csv"), dtype={"subject_id": str})
 OUTCOMES = ["accuracy", "overcommitment", "commitment_rate", "over_abstention"]
@@ -19,7 +19,8 @@ for o in OUTCOMES:
             lg, lnames = logit(s, o, attr, spec)
             for n in names:
                 lvl = n.split("[T.")[1].rstrip("]")
-                lo, hi = wilson(raw.loc[lvl, "sum"], raw.loc[lvl, "count"])
+                # every case is answered by all systems, so the raw interval is clustered on the case too
+                lo, hi = cluster_ci(s.loc[s[attr] == lvl, o], s.loc[s[attr] == lvl, "task_id"])
                 rows.append(dict(outcome=o, attribute=attr, level=lvl, reference=REF[attr], spec=spec,
                                  n_tasks=s[s[attr] == lvl].task_id.nunique(),
                                  n_tasks_ref=s[s[attr] == REF[attr]].task_id.nunique(),
