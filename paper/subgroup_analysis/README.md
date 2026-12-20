@@ -43,7 +43,7 @@ Tables go to `DATA/tables/`. The scripts print the figures the text quotes.
 
 | Script | Does |
 | :-- | :-- |
-| `pull_demo.py` | Joins each case to MIMIC `patients` and `admissions`. Admission fields (race, insurance, language, marital status) come from the index admission. The two patient-level scenarios (`renal-trajectory`, `frequent-admitter`) take the patient's most common value, within the case window when there is one. Cases scoped to a note get their patient from the admission. Age is `anchor_age + year(admittime) - anchor_year`. |
+| `pull_demo.py` | Joins each case to MIMIC `patients` and `admissions`. Admission fields (race, insurance, language, marital status) come from the index admission. The two patient-level scenarios (`renal-trajectory`, `frequent-admitter`) take the patient's most common value, within the case window when there is one, except marital status, which is read from the index admission only and so is empty for these 60 cases. Cases scoped to a note get their patient from the admission. Age is `anchor_age + year(admittime) - anchor_year`, at the index admission, or at the patient's last admission for the patient-level scenarios. |
 | `pull_density.py` | Chart volume per case: lab rows and length of stay. |
 | `prep.py` | Collapses the 27 raw race strings to six groups, and builds the insurance, language and age groups and the four outcomes. Overcommitment is defined only on cases whose reference label is Indeterminate and over-abstention only on cases whose reference label is definitive. A run with no verdict counts as incorrect. |
 | `stats_core.py` | A linear probability model (risk difference in points) and a logit (odds ratio, joint Wald test), both with standard errors clustered on the case, since every case is answered by all sixteen systems. Three specifications: unadjusted, scenario and system fixed effects, and adding reference-label fixed effects. Minimum detectable difference is 2.80 × the standard error (80% power, two-sided 0.05). Also Wilson intervals and the Holm correction. |
@@ -54,46 +54,59 @@ Tables go to `DATA/tables/`. The scripts print the figures the text quotes.
 
 ## Checked against the paper
 
-Run on the sixteen leaderboard systems' 12,000 verdicts and the original reference labels.
+Run on the sixteen leaderboard systems' 12,000 verdicts and the original reference labels, as the
+published section was.
 
 **Reproduces exactly**
 
 - Coverage: 750 of 750 for race, sex and age, 745 for insurance, 746 for language.
 - None of the 20 omnibus tests survives the Holm correction. Commitment rate × race has the
   smallest raw value, P = 0.029 (Holm 0.58).
+- Accuracy per +10 years of age: −0.12 points (95% CI −1.42 to +1.18).
 - Supplementary Table "Minimum detectable difference": every case count and every value, except
-  Asian vs White accuracy, which is 23.5 points here and 23.6 in the table.
+  Asian vs White accuracy, which is 23.5 points here and was 23.6 in the submitted table.
 - The missing-race result: 53 cases; Indeterminate (lack of data) on 22.4% of verdicts against
   14.4%; a commitment gap of −11.5 points with scenario and system fixed effects and −7.8 adding
   reference-label fixed effects; negative for all 16 systems (sign test P = 3.1 × 10⁻⁵); marital
-  status missing for 66% of these cases; Indeterminate reference labels 24.5% against 18.2%.
+  status missing for 66% of these cases against 9.9% of the others; −6.2 points (P = 0.169) once
+  that missingness is controlled; Indeterminate reference labels 24.5% against 18.2%.
+- The accuracy gap for missing race with reference-label fixed effects, −3.3 points (P = 0.45).
+  This is the Unknown vs White row of `subgroup_effects.csv`, from the model with all six race
+  groups. `focus.py` also prints a fit on the Unknown and White cases alone, −3.0 (P = 0.50).
 - No subgroup × system interaction survives the permutation test (smallest Holm-corrected
   P = 0.16 over the eight largest).
 
-**Close, not exact**
-
-| | Paper | Here |
-| :-- | :-- | :-- |
-| Accuracy per +10 years of age | −0.12 points (−1.42 to +1.18) | −0.07 (−1.38 to +1.23) |
-| Accuracy gap for missing race, with reference-label fixed effects | −3.3 points, P = 0.45 | −3.0, P = 0.50 |
+Two of these depend on choices the first version of this reconstruction got wrong and that were
+then found by matching the published numbers: age for the patient-level scenarios is taken at
+the patient's last admission, and marital status is read from the index admission only. With the
+first admission in the case window and the patient's most common marital status instead, the age
+trend is −0.07 (−1.38 to +1.23), marital status is missing for 1.6% of the other cases, and the
+controlled gap is −4.9 points (P = 0.30).
 
 **Does not reproduce**
 
-| | Paper | Here |
+| | Submitted | Here |
 | :-- | :-- | :-- |
-| Overcommitment × age omnibus test | P = 0.032 (Holm 0.62) | P = 0.34 |
-| Marital status missing among the other cases | 9.9% | 1.6% |
-| Commitment gap for missing race after controlling for missing marital status | −6.2 points, P = 0.169 | −4.9, P = 0.30 |
+| Overcommitment × age omnibus test | P = 0.032 (Holm 0.62) | P = 0.22 |
 | Permutation null median of the interaction statistic (15 df) | 41 | 16 to 48 across the eight interactions re-tested |
 
-None of these changes a conclusion of the section: no demographic contrast survives correction
-either way, and the missing-race gap is still no longer distinguishable from zero once missing
+Sixteen other sets of age bands were tried for the first; none gives 0.032. The revised
+Supplementary Information reports what these scripts give: after commitment rate × race, the
+smallest raw values are accuracy × race (P = 0.055) and commitment rate × age (P = 0.058), both
+Holm 1.00. Neither difference changes a conclusion of the section.
+
+**On the corrected reference labels**
+
+Replacing `expected_label` in `tasks.csv` with the corrected cohort's labels (25 of 750 differ):
+none of the 20 omnibus tests survives the Holm correction (smallest Holm-corrected P = 0.58,
+commitment rate × race, which does not depend on the labels), and the missing-race commitment
+gap is −11.5 points, −6.2 adding reference-label fixed effects and −4.0 (P = 0.36) once missing
 marital status is controlled.
 
 **Choices the published section does not state, so they are assumptions here**
 
 - the age bands (under 50, 50 to 64, 65 to 79, 80 and over) and the age reference group
-  (50 to 64). The age results above are the ones most likely to depend on this;
+  (50 to 64). The overcommitment × age test above is the result most likely to depend on this;
 - the reference groups: White, Male, Private insurance, English;
 - that the 20 omnibus tests use the scenario and system specification;
 - how race strings outside the five named groups are collapsed into "Other".

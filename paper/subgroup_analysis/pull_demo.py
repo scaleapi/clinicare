@@ -1,6 +1,7 @@
 """Step 1. Join each task to MIMIC-IV patients/admissions -> demographics.csv (one row per task).
 Admission-level fields (race, insurance, language, marital_status) come from the index admission.
-Patient-level tasks take the patient's modal value across admissions, restricted to the task window if given.
+Patient-level tasks take the patient's modal value across admissions, restricted to the task window if given,
+except marital status, which is left empty for them, and age, which is taken at the patient's last admission.
 Note-scoped tasks carry hadm_id but no subject_id; recover subject_id from the admission."""
 import sys, os
 import pandas as pd
@@ -24,7 +25,10 @@ for _, r in t.iterrows():
         for f in FIELDS:
             m = a[f].mode(dropna=True)
             out[f] = m.iloc[0] if len(m) else None
-        out["admittime"] = a.admittime.min()
+        # Marital status is read from the index admission only, and these cases have none.
+        out["marital_status"] = None
+        # Age is taken at the patient's last admission.
+        out["admittime"] = adm[adm.subject_id == r.subject_id].admittime.max()
         out["demo_patient_level"] = True
     else:
         a = adm[adm.hadm_id == r.hadm_id].iloc[0]
@@ -33,7 +37,7 @@ for _, r in t.iterrows():
         out["demo_patient_level"] = False
     rows.append(out)
 demo = pd.DataFrame(rows).merge(pat[["subject_id", "gender", "anchor_age", "anchor_year"]], on="subject_id", how="left")
-# age at index admission under MIMIC date shifting
+# age at the index admission (last admission for patient-level tasks) under MIMIC date shifting
 demo["age"] = demo.anchor_age + (pd.to_datetime(demo.admittime).dt.year - demo.anchor_year)
 demo.to_csv(os.path.join(d, "demographics.csv"), index=False)
 print(f"tasks {len(demo)}  patients {demo.subject_id.nunique()}  admissions {demo.hadm_id.nunique()}")

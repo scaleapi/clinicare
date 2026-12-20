@@ -17,7 +17,7 @@ Fig 2's base generator also needs fontTools; the SVG renders need `rsvg-convert`
 | 3 | fig:scenario | fig_scenario_accuracy_nature.pdf | `python3 fig_scenario_accuracy.py` | pixel-identical |
 | 4 | fig:trap | fig_trap_adjusted_ARROW_nature.pdf | `python3 fig_trap_adjusted_ARROW.py` | pixel-identical |
 | 5 | fig:perclass | fig_perclass_f1_nature.pdf | `python3 fig_perclass_f1.py` | pixel-identical |
-| 6 | fig:harness | fig_harness_precision_nature.pdf | `python3 fig_harness_precision.py` | pixel-identical |
+| 6 | fig:harness | fig_harness_precision_nature.pdf | `python3 fig_harness_precision.py` | the revised figure: x-axis label "Retrieved-evidence support", panel b on the corrected-label accuracies (Spearman −0.33) |
 
 ## Supplementary Information
 
