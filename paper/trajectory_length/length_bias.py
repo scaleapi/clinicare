@@ -21,16 +21,17 @@ long the trajectory is and not only on what the agent did. Three checks, all on 
 
     python3 -I length_bias.py --grades <dir> --cohort <v2>/full750.csv
 
---grades holds one directory per system (a Harbor job dir works), each with
-<trial>/verifier/grades_detail.json and reward.json. --cohort is the cohort bundle's full750.csv
+--grades holds one directory per system (each can be a Harbor job dir; --grades itself is their
+parent), each with <trial>/verifier/grades_detail.json and reward.json. --cohort is the cohort bundle's full750.csv
 and sets what counts as correct. With CLINICARE_REGRADE_ROOT set, the process grades, the
 trajectory length and the chunking record are taken from <root>/<job>/<trial>/grades_detail.json
 where it exists, as in score_clinicare.py; the paper's numbers use that regrade.
 
 Length is `trajectory_chars` as the judge wrote it: the characters of the trajectory as rendered
 for the judge, without the report. A run counts as chunked when its grades carry
-`process_chunk_info`. Runs without a report or without a recorded length are left out, so
-defect-free accuracy here is over report-present runs, as in the paper.
+`process_chunk_info`. Runs without a report are left out, so defect-free accuracy here is over
+report-present runs, as in the paper. A run that has a report but no recorded length or no process
+grades is left out too; the scorer keeps such a run, so the count is printed with the totals.
 
 Prints aggregates only. Inputs are MIMIC-derived: keep them outside the repo. No dependencies
 beyond the standard library.
@@ -71,16 +72,20 @@ def read_cohort(path: str) -> dict[str, tuple[str, str]]:
                 for r in csv.DictReader(f)}
 
 
-def load_runs(grades: str, cohort: dict[str, tuple[str, str]]) -> list[dict]:
-    """One record per report-present run with a recorded length, over every system in `grades`."""
-    runs = []
+def load_runs(grades: str, cohort: dict[str, tuple[str, str]]) -> tuple[list[dict], dict[str, int]]:
+    """One record per report-present run with a recorded length, over every system in `grades`,
+    and how many cohort runs were left out: without a report, or with one but no length or grades."""
+    runs, left_out = [], {"no_report": 0, "ungraded": 0}
     for job in sorted(glob.glob(os.path.join(grades, "*", ""))):
         system = os.path.basename(os.path.normpath(job))
         for gd in sorted(glob.glob(os.path.join(job, "*", "verifier", "grades_detail.json"))):
             v = os.path.dirname(gd)
             trial = os.path.basename(os.path.dirname(v))
             task = trial.rsplit("__", 1)[0]
-            if task not in cohort or read_json(os.path.join(v, "reward.json")).get("report_present", 1) == 0:
+            if task not in cohort:
+                continue
+            if read_json(os.path.join(v, "reward.json")).get("report_present", 1) == 0:
+                left_out["no_report"] += 1
                 continue
             own = read_json(gd)
             # Process grades, length and chunking come from one grading: the regrade overlay when
@@ -96,6 +101,7 @@ def load_runs(grades: str, cohort: dict[str, tuple[str, str]]) -> list[dict]:
                 pj = read_json(os.path.join(v, "process.json"))
                 graded, chars, chunked = pj.get("graded") or [], pj.get("trajectory_chars"), bool(pj.get("chunk_info"))
             if not chars or not graded:
+                left_out["ungraded"] += 1
                 continue
             label, scenario = cohort[task]
             runs.append({
@@ -104,7 +110,7 @@ def load_runs(grades: str, cohort: dict[str, tuple[str, str]]) -> list[dict]:
                 "correct": int(((own.get("agent_label") or "").strip().upper() or None) == label),
                 "chunked": chunked,
             })
-    return runs
+    return runs, left_out
 
 
 def within_cell_slope(runs: list[dict]) -> tuple[float, float, float]:
@@ -200,13 +206,15 @@ def main() -> None:
     ap.add_argument("--grades", required=True, help="directory holding one directory per system")
     ap.add_argument("--cohort", required=True, help="the cohort bundle's full750.csv")
     a = ap.parse_args()
-    runs = load_runs(a.grades, read_cohort(a.cohort))
+    runs, left_out = load_runs(a.grades, read_cohort(a.cohort))
     if not runs:
         sys.exit("no report-present runs with a recorded trajectory length under --grades")
     correct = [r for r in runs if r["correct"]]
     systems = by_system(runs)
     print(f"systems {len(systems)}, runs {len(runs)}, correct {len(correct)}, "
           f"flagged {sum(r['flag'] for r in runs)}, chunked {sum(r['chunked'] for r in runs)}")
+    print(f"left out: {left_out['no_report']} without a report, "
+          f"{left_out['ungraded']} with a report but no recorded length or process grades")
     med = [s["median"] for s in systems]
     print(f"trajectory length (characters): median {st.median(r['chars'] for r in runs):,.0f}; "
           f"system medians {min(med):,.0f} to {max(med):,.0f}")
@@ -245,8 +253,9 @@ def main() -> None:
     print(f"   chunked with a correct verdict: {sum(r['correct'] for r in ch)}; "
           f"correct and flagged: {sum(r['correct'] and r['flag'] for r in ch)}")
     rise = sorted(((100 * s["chunked_flagged_correct"] / s["n"], s["system"]) for s in systems), reverse=True)
+    others = f" and by at most {rise[1][0]:.1f} for any other system" if len(rise) > 1 else ""
     print(f"   if every such flag were an artefact, defect-free accuracy would rise by "
-          f"{rise[0][0]:.1f} points for {rise[0][1]} and by at most {rise[1][0]:.1f} for any other system")
+          f"{rise[0][0]:.1f} points for {rise[0][1]}{others}")
 
 
 if __name__ == "__main__":

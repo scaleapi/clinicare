@@ -12,12 +12,13 @@ reference labels.
 
 ## Inputs
 
-Everything here is MIMIC-derived. Keep the data directory outside the repo.
+Everything here is MIMIC-derived, and `demographics.csv` holds subject and admission ids. Keep the
+data directory outside the repo: `DATA` below is an absolute path of your choosing.
 
 | File | What it is |
 | :-- | :-- |
-| `DATA/tasks.csv` | the original cohort bundle's `full750.csv` ([DATA_ACCESS.md](../../DATA_ACCESS.md)) |
-| `DATA/verdicts.csv` | one row per case per system (12,000 rows for the paper). Either `task_id,system,verdict`, or the table `benchmark/eval/report/extract_job_runs.py` writes for the sixteen leaderboard job dirs |
+| `$DATA/tasks.csv` | the original cohort bundle's `full750.csv` ([DATA_ACCESS.md](../../DATA_ACCESS.md)) |
+| `$DATA/verdicts.csv` | one row per case per system (12,000 rows for the paper). Either `task_id,system,verdict`, or the table `benchmark/eval/report/extract_job_runs.py` writes for the sixteen leaderboard job dirs |
 | `$MIMIC_HOSP` | the MIMIC-IV `hosp` directory: `patients.csv.gz`, `admissions.csv.gz` and, for the optional chart-volume step, `labevents.csv.gz` |
 
 The scripts need pandas, scipy and statsmodels, which the benchmark itself does not.
@@ -27,24 +28,25 @@ The scripts need pandas, scipy and statsmodels, which the benchmark itself does 
 ```bash
 cd paper/subgroup_analysis
 export MIMIC_HOSP=/path/to/mimiciv/hosp
-W="uv run --with pandas --with scipy --with statsmodels python"
-$W pull_demo.py DATA          # demographics.csv
-$W pull_density.py DATA       # record_density.csv (optional; scans labevents, about 10 min)
-$W prep.py DATA               # analysis.csv
-$W subgroup_analysis.py DATA  # the 20 omnibus tests, effects and detectable differences
-$W extras.py DATA             # age trend, case mix, per-system gaps, interaction tests
-$W perm.py DATA 300 30        # permutations, number of interactions re-tested
-$W focus.py DATA 1000         # the missing-race follow-up; permutations
+DATA=/path/outside/the/repo/subgroup_data    # holds tasks.csv and verdicts.csv
+W() { uv run --with pandas --with scipy --with statsmodels python "$@"; }
+W pull_demo.py "$DATA"          # demographics.csv
+W pull_density.py "$DATA"       # record_density.csv (optional; scans labevents, about 10 min)
+W prep.py "$DATA"               # analysis.csv
+W subgroup_analysis.py "$DATA"  # the 20 omnibus tests, effects and detectable differences
+W extras.py "$DATA"             # age trend, case mix, per-system gaps, interaction tests
+W perm.py "$DATA" 300 8        # permutations, number of interactions re-tested
+W focus.py "$DATA" 1000         # the missing-race follow-up; permutations
 ```
 
-Tables go to `DATA/tables/`. The scripts print the figures the text quotes.
+Tables go to `$DATA/tables/`. The scripts print the figures the text quotes.
 
 ## What each step does
 
 | Script | Does |
 | :-- | :-- |
 | `pull_demo.py` | Joins each case to MIMIC `patients` and `admissions`. Admission fields (race, insurance, language, marital status) come from the index admission. The two patient-level scenarios (`renal-trajectory`, `frequent-admitter`) take the patient's most common value, within the case window when there is one, except marital status, which is read from the index admission only and so is empty for these 60 cases. Cases scoped to a note get their patient from the admission. Age is `anchor_age + year(admittime) - anchor_year`, at the index admission, or at the patient's last admission for the patient-level scenarios. |
-| `pull_density.py` | Chart volume per case: lab rows and length of stay. |
+| `pull_density.py` | Chart volume per case: lab rows and length of stay, for the index admission. The patient-level scenarios take the admissions that overlap the case window, or all of the patient's admissions when there is no window. Optional: it adds a chart-volume row to `focus.py` and to the case mix in `extras.py`. The paper quotes no chart-volume figure, and this step was not run against MIMIC for the reconstruction. |
 | `prep.py` | Collapses the 27 raw race strings to six groups, and builds the insurance, language and age groups and the four outcomes. Overcommitment is defined only on cases whose reference label is Indeterminate and over-abstention only on cases whose reference label is definitive. A run with no verdict counts as incorrect. |
 | `stats_core.py` | A linear probability model (risk difference in points) and a logit (odds ratio, joint Wald test), both with standard errors clustered on the case, since every case is answered by all sixteen systems. Three specifications: unadjusted, scenario and system fixed effects, and adding reference-label fixed effects. Minimum detectable difference is 2.80 × the standard error (80% power, two-sided 0.05). Also an interval for a raw rate, clustered on the case, and the Holm correction. |
 | `subgroup_analysis.py` | The 20 omnibus tests (4 outcomes × 5 attributes), Holm-corrected, under scenario and system fixed effects. Levels with fewer than 10 cases are dropped. Re-clusters on the patient as a sensitivity check. |
@@ -70,11 +72,21 @@ published section was.
   reference-label fixed effects; negative for all 16 systems (sign test P = 3.1 × 10⁻⁵); marital
   status missing for 66% of these cases against 9.9% of the others; −6.2 points (P = 0.169) once
   that missingness is controlled; Indeterminate reference labels 24.5% against 18.2%.
+  Most of the 9.9% is the coding and not the record: the 60 patient-level cases have no index
+  admission, so their marital status is empty by construction, and 59 of them are among the
+  others. On the 690 admission-level cases alone, marital status is missing for 65.4% of the
+  missing-race cases (34 of 52) against 1.6% of the others (10 of 638), and the controlled gap
+  is −6.7 points (P = 0.146).
 - The accuracy gap for missing race with reference-label fixed effects, −3.3 points (P = 0.45).
   This is the Unknown vs White row of `subgroup_effects.csv`, from the model with all six race
   groups. `focus.py` also prints a fit on the Unknown and White cases alone, −3.0 (P = 0.50).
 - No subgroup × system interaction survives the permutation test. The eight largest of the 48
-  screened were re-tested; corrected over all 48, the smallest Holm-corrected P is 0.95.
+  screened were re-tested with 300 permutations, the command above; corrected over all 48, the
+  smallest Holm-corrected P is 0.95. At 300 permutations a corrected P cannot fall below
+  48/301 = 0.16, so that run could not have rejected whatever the data. Repeated with 1,000
+  (`perm.py "$DATA" 1000 8`, where the floor is 48/1001 = 0.048), the smallest corrected P is
+  0.48 and none survives. The null medians are 16 to 48 at 300 permutations, as the revised
+  Supplementary Information quotes, and 15 to 50 at 1,000.
 
 Two of these depend on choices the first version of this reconstruction got wrong and that were
 then found by matching the published numbers: age for the patient-level scenarios is taken at

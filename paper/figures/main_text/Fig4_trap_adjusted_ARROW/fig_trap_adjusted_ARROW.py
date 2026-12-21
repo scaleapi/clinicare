@@ -33,7 +33,10 @@ DATA = [
     ("opencode",    "Qwen-3.7-Plus",     66.1, 54.1),
     ("opencode",    "Kimi-K2.7-Code",    65.5, 53.2),
 ]
-N_CASES = 750   # both quantities are over all 750 cases
+# Raw accuracy is over all 750 cases. The scorer takes defect-free accuracy over runs that produced
+# a report (score_clinicare.py); every run of the sixteen systems did, so that is 750 as well, as
+# the caption states. A system with missing reports would need its own count for the second bar.
+N_CASES = 750
 
 def binom_se(p_pct, nn=N_CASES):
     p = p_pct / 100.0
