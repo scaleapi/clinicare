@@ -97,17 +97,24 @@ HOSTS_PLACEHOLDER = 'allowed_hosts = ["<allowed-hosts>"]'
 # The agent container is egress-locked to exactly these hosts. The sidecar alias is not optional
 # — without it the agent cannot reach the tools at all — so it is always appended rather than
 # left to the operator to remember. Everything else is the model endpoint(s): the three vendor
-# APIs by default, plus whatever gateway the *_BASE_URL vars name, plus $CLINICARE_ALLOWED_HOSTS.
+# APIs by default, plus whatever gateway the *_BASE_URL vars name, plus openrouter.ai when
+# OPENROUTER_API_KEY is set, plus $CLINICARE_ALLOWED_HOSTS.
 DEFAULT_MODEL_HOSTS = ("api.anthropic.com", "api.openai.com", "generativelanguage.googleapis.com")
 SIDECAR_HOST = "mimic-tools.internal"
 # Setting one of these is an explicit statement that the run should talk to that endpoint, so its
 # host is allowlisted automatically. Keep in step with run_sweep.BASE_URL_VAR, which forwards them.
 MODEL_BASE_URL_VARS = ("ANTHROPIC_BASE_URL", "OPENAI_BASE_URL", "GOOGLE_GEMINI_BASE_URL")
+# A key for a provider whose client calls one fixed host (no base-URL setting) says the same thing:
+# opencode's OpenRouter provider always posts to openrouter.ai. Keep in step with run_sweep.FIXED_HOST.
+KEY_HOSTS = {"OPENROUTER_API_KEY": "openrouter.ai"}
 
 
 def gateway_hosts() -> list[tuple[str, str]]:
-    """[(var, host)] for each *_BASE_URL currently set — the gateways this build must be able to reach."""
-    out = []
+    """[(var, host)] for each *_BASE_URL currently set — the gateways this build must be able to reach.
+
+    Also the fixed host of each KEY_HOSTS key that is set (OPENROUTER_API_KEY -> openrouter.ai).
+    """
+    out = [(var, host) for var, host in KEY_HOSTS.items() if os.environ.get(var, "").strip()]
     for var in MODEL_BASE_URL_VARS:
         url = os.environ.get(var, "").strip()
         if not url:
