@@ -153,7 +153,9 @@ policy are reported as their own axes and never blended into the primary score.
 
 - MIMIC-IV **v3.1**, MIMIC-IV-Note **v2.2** and MIMIC-IV-ED **v2.2**, each under your own PhysioNet
   credentialed access. On other versions subject ids and cohort membership differ.
-- The cohort bundle, which fixes the 750 cases and their reference verdicts.
+- The cohort bundle, which fixes the 750 cases and their reference verdicts. It has two versions,
+  the original labels and the corrected ones the paper reports on by default; see *Bundle versions*
+  in [`DATA_ACCESS.md`](DATA_ACCESS.md).
 - A re-run of the agents. Patient-level reports and trajectories quote the record and are not
   redistributed, so there are no stored outputs to score.
 - A locally built policy corpus. 51 of its 67 documents are converted on your machine, and the PDF
