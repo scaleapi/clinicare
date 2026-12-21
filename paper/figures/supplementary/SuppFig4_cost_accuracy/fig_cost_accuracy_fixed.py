@@ -22,16 +22,16 @@ OUT = Path(__file__).resolve().parent / "figures"; OUT.mkdir(exist_ok=True)
 
 # (family, model, usd_per_run, accuracy, n) -- exact from tab:main750 (vendor arms, n=750)
 DATA = [
-    ("Claude Code", "Opus 5",           2.05, 75.6, 750),
-    ("Claude Code", "Sonnet 5",         0.92, 73.9, 750),
-    ("Codex",       "GPT-5.6-Sol",      1.12, 73.2, 750),
-    ("Codex",       "GPT-5.6-Luna",     0.21, 66.8, 750),
-    ("Codex",       "GPT-5.5",          1.51, 76.1, 750),
-    ("Codex",       "GPT-5.4",          0.73, 71.1, 750),
-    ("Codex",       "GPT-5.4-mini",     0.20, 66.4, 750),
-    ("Gemini CLI",  "Gemini-3.6-Flash", 1.15, 72.9, 750),
-    ("Gemini CLI",  "Gemini-3.5-Flash", 1.17, 71.9, 750),
-    ("Gemini CLI",  "Gemini-3.1-Pro",   0.95, 72.7, 750),
+    ("Claude Code", "Opus 5",           2.05, 75.7, 750),
+    ("Claude Code", "Sonnet 5",         0.92, 74.4, 750),
+    ("Codex",       "GPT-5.6-Sol",      1.12, 73.3, 750),
+    ("Codex",       "GPT-5.6-Luna",     0.21, 68.1, 750),
+    ("Codex",       "GPT-5.5",          1.51, 76.0, 750),
+    ("Codex",       "GPT-5.4",          0.73, 71.3, 750),
+    ("Codex",       "GPT-5.4-mini",     0.20, 67.7, 750),
+    ("Gemini CLI",  "Gemini-3.6-Flash", 1.15, 74.4, 750),
+    ("Gemini CLI",  "Gemini-3.5-Flash", 1.17, 72.7, 750),
+    ("Gemini CLI",  "Gemini-3.1-Pro",   0.95, 74.8, 750),
 ]
 # warm harness palette, matched to the working figure
 FAM_COLOR = {"Claude Code": "#e27553", "Codex": "#598dd2", "Gemini CLI": "#a37cad"}
@@ -63,8 +63,13 @@ def lbl(model, dx, dy, ha="left", color=LBL):
                 ha=ha, va="center", fontsize=FS["label"], color=color)
 
 lbl("Opus 5", 9, 6)
-lbl("Sonnet 5", -9, 9, ha="right")
-lbl("GPT-5.6-Sol", 10, 12)
+lbl("Sonnet 5", -10, -8, ha="right")
+# Sol sits between the Sonnet / Gemini 3.1-Pro pair and the two Flash arms; its label goes in
+# the clear space above, with a leader between their error bars.
+ax.annotate("GPT-5.6-Sol", xy=pos["GPT-5.6-Sol"], xytext=(1.03, 77.3),
+            ha="center", va="center", fontsize=FS["label"], color=LBL,
+            arrowprops=dict(arrowstyle="-", color=PALETTE["gray_soft"], lw=0.7,
+                            shrinkA=3, shrinkB=3))
 lbl("GPT-5.5", 0, 15, ha="center")
 lbl("GPT-5.4", -9, -9, ha="right")
 lbl("GPT-5.6-Luna", 8, 9)
@@ -79,10 +84,10 @@ PURP = FAM_COLOR["Gemini CLI"]
 # The 3.1-Pro arm is isolated at a lower cost point; label it on its own, with
 # the leader approaching from the upper-left so it lands on the marker's edge
 # rather than running down the vertical error-bar.
-ax.annotate("Gemini 3.1-Pro", xy=pos["Gemini-3.1-Pro"], xytext=(0.63, 73.7),
+ax.annotate("Gemini 3.1-Pro", xy=pos["Gemini-3.1-Pro"], xytext=(0.62, 76.2),
             ha="right", va="center", fontsize=FS["annot"], color=LBL,
             arrowprops=dict(arrowstyle="-", color=PURP, lw=0.8, shrinkA=2, shrinkB=4))
-# The 3.5/3.6-Flash arms overlap at ~$1.16; one label, a leader to each marker,
+# The 3.5/3.6-Flash arms sit at ~$1.16; one label, a leader to each marker,
 # routed into the open space to the right so neither runs along an error bar.
 ax.annotate("Gemini 3.5 / 3.6-Flash", xy=pos["Gemini-3.6-Flash"],
             xytext=(1.42, 71.0), ha="left", va="center",

@@ -71,7 +71,10 @@ def _register_fonts():
                     pass
                 break
     names = {f.name for f in font_manager.fontManager.ttflist}
-    stack = [n for n in (fam, "Arial", "Helvetica", "Helvetica Neue") if n in names]
+    # Arimo and Liberation Sans are metric-compatible with Arial; they stand in where Arial and
+    # Helvetica are not installed (most Linux machines).
+    stack = [n for n in (fam, "Arial", "Helvetica", "Helvetica Neue", "Arimo", "Liberation Sans")
+             if n in names and n != "DejaVu Sans"]
     stack.append("DejaVu Sans")
     return stack
 

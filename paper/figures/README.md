@@ -8,16 +8,22 @@ Commented-out and `\iffalse` figures are excluded.
 Run each one from inside its folder. Python 3 with matplotlib + numpy;
 Fig 2's base generator also needs fontTools; the SVG renders need `rsvg-convert`.
 
+The values in the scripts for Figs 1, 3, 4, 5, 6 and Supplementary Fig 4 are typed in from the
+paper's tables on the corrected reference labels (Table 1, and the per-class and per-scenario
+tables of the Supplementary Information); the figures in the revised paper are these scripts'
+output. The style file uses Arial where it is installed and otherwise Arimo or Liberation Sans,
+which have the same metrics; the revised paper's figures were rendered with Liberation Sans.
+
 ## Main text
 
 | Fig | Label | Paper file | How to rebuild | Match to paper file |
 |---|---|---|---|---|
-| 1 | fig:abstention | fig_abstention_asymmetry_nature.pdf | `python3 fig_abstention_asymmetry.py` | pixel-identical |
+| 1 | fig:abstention | fig_abstention_asymmetry_nature.pdf | `python3 fig_abstention_asymmetry.py` | the revised figure (corrected labels: n = 581 and 169) |
 | 2 | fig:overview | fig1.pdf | `rsvg-convert -f pdf -o fig1.pdf aug4.svg` | same layout + text; icons drop out (see note) |
-| 3 | fig:scenario | fig_scenario_accuracy_nature.pdf | `python3 fig_scenario_accuracy.py` | pixel-identical |
-| 4 | fig:trap | fig_trap_adjusted_ARROW_nature.pdf | `python3 fig_trap_adjusted_ARROW.py` | pixel-identical |
-| 5 | fig:perclass | fig_perclass_f1_nature.pdf | `python3 fig_perclass_f1.py` | pixel-identical |
-| 6 | fig:harness | fig_harness_precision_nature.pdf | `python3 fig_harness_precision.py` | pixel-identical |
+| 3 | fig:scenario | fig_scenario_accuracy_nature.pdf | `python3 fig_scenario_accuracy.py` | the revised figure (corrected labels) |
+| 4 | fig:trap | fig_trap_adjusted_ARROW_nature.pdf | `python3 fig_trap_adjusted_ARROW.py` | the revised figure (corrected labels; adds the ±1 SE bars the caption describes) |
+| 5 | fig:perclass | fig_perclass_f1_nature.pdf | `python3 fig_perclass_f1.py` | the revised figure (corrected labels) |
+| 6 | fig:harness | fig_harness_precision_nature.pdf | `python3 fig_harness_precision.py` | the revised figure (x-axis label "Retrieved-evidence support"; panel b on the corrected-label accuracies, Spearman −0.33) |
 
 ## Supplementary Information
 
@@ -26,7 +32,7 @@ Fig 2's base generator also needs fontTools; the SVG renders need `rsvg-convert`
 | 1 | fig:scenario-anatomy | fig2.pdf | `rsvg-convert -f pdf -o fig2.pdf aug4AKI_Final.svg` | pixel-identical |
 | 2 | fig:coverage | coverage_matrix.pdf | `cd figure_sources && python3 regenerate_result_figures.py` | same matrix, different page size (closest script, see note) |
 | 3 | fig:citation-review-examples | (none) | typeset in LaTeX, no script | n/a |
-| 4 | fig:cost | fig_cost_accuracy.pdf | `python3 fig_cost_accuracy_fixed.py` (rename output to fig_cost_accuracy.pdf) | pixel-identical |
+| 4 | fig:cost | fig_cost_accuracy.pdf | `python3 fig_cost_accuracy_fixed.py` (rename output to fig_cost_accuracy.pdf) | the revised figure (corrected labels; three labels moved) |
 
 Fig numbers follow the order of the figure environments in the source.
 

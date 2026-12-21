@@ -2,13 +2,16 @@
 
 **You do not need any of this to run CliniCARE.** It holds the code for the parts of the paper
 that are not a table computed by `benchmark/eval/`: the figures, the label-circularity
-sensitivity analysis and the clinician validation.
+sensitivity analysis, the clinician validation, the trajectory-length check on the process judge
+and the demographic subgroup analysis.
 
 ```
 paper/
 ├── figures/                 figure scripts, one folder per figure (own README)
 ├── label_circularity/       the report behind the label-circularity tables
-└── clinician_validation/    clinician vs reference labels, clinician vs judge, re-scoring
+├── clinician_validation/    clinician vs reference labels, clinician vs judge, re-scoring
+├── trajectory_length/       does the process judge flag longer trajectories more often
+└── subgroup_analysis/       demographic subgroup analysis (a reconstruction; own README)
 ```
 
 | In the paper | Script | Input |
@@ -19,6 +22,8 @@ paper/
 | Original calibration: reference vs clinician and clinician vs clinician κ | `clinician_validation/agreement.py calibration` | the calibration reads, a cohort bundle |
 | Clinician vs judge on rubric items (Supplementary Information, *Judge reliability and independence*) | `clinician_validation/clinician_audit.py`, then `agreement.py judge` | the clinician review export, the judge's grades for the sampled runs |
 | Results on clinician labels; original vs corrected labels | `clinician_validation/rescore_systems.py` (the original vs corrected tables in the paper are also produced by `benchmark/eval/report/paper_tables.py`) | the sixteen leaderboard job dirs, both cohort bundles |
+| Supplementary Information, *Trajectory length and process grading* | `trajectory_length/length_bias.py` | the sixteen leaderboard job dirs, the corrected cohort bundle |
+| Supplementary Information, *Demographic subgroup analysis* | [`subgroup_analysis/`](subgroup_analysis/README.md) | the sixteen systems' verdicts, the original cohort bundle, MIMIC-IV `hosp` |
 
 Each script's docstring gives its command line and the columns it reads.
 
@@ -67,6 +72,19 @@ defect gaps use. The verdict is never taken from the overlay.
 Kappa intervals are percentile bootstrap intervals from 5,000 resamples of the sampled unit (the
 case for verdicts, the run for rubric items); proportions carry Wilson intervals.
 
-## Not here yet
+## Trajectory length
 
-The demographic subgroup analysis (Supplementary Information, *Demographic subgroup analysis*).
+```bash
+CLINICARE_REGRADE_ROOT=<regrade tree> python3 -I paper/trajectory_length/length_bias.py \
+    --grades <dir of job dirs> --cohort <v2>/full750.csv
+```
+
+Prints the within-scenario-and-system association between trajectory length and a flagged defect,
+the cross-system rank correlation, the worst-case adjustment of defect-free accuracy to a common
+length, and the bound from chunked grading. Standard library only.
+
+## Demographic subgroup analysis
+
+[`subgroup_analysis/`](subgroup_analysis/README.md). The scripts that produced the published
+section were not kept; these are a reconstruction, and its README lists what reproduces and what
+does not. It needs pandas, scipy and statsmodels.

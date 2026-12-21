@@ -1,7 +1,7 @@
 """
 CliniCARE-Bench Fig: Directional abstention error is asymmetric (dumbbell + arrow).
 Nature Communications-compliant restyle (Arial 5-7 pt, 180 mm double column, RGB).
-Overabstention (open, n=600 definitive) -> overcommitment (filled, n=150 deferral);
+Overabstention (open, n=581 definitive) -> overcommitment (filled, n=169 deferral);
 error bars are +/-1 binomial SE.
 """
 import matplotlib
@@ -17,24 +17,24 @@ OUT = Path(__file__).resolve().parent / "figures"
 
 # (harness, model, overabstention%, overcommitment%) -- overcommitment-sorted
 DATA = [
-    ("opencode",    "MiniMax-M3",        10.5, 55.3),
-    ("Codex",       "GPT-5.4-mini",      12.2, 52.7),
-    ("opencode",    "Kimi-K2.7-Code",    10.5, 52.7),
-    ("opencode",    "DeepSeek-V4-Flash",  7.8, 52.0),
-    ("opencode",    "Qwen-3.7-Plus",     14.0, 46.0),
-    ("Gemini CLI",  "Gemini-3.5-Flash",   7.5, 42.0),
-    ("opencode",    "GLM-5.2",            7.5, 42.0),
-    ("opencode",    "DeepSeek-V4-Pro",    9.7, 40.7),
-    ("Codex",       "GPT-5.6-Luna",      16.5, 39.3),
-    ("Codex",       "GPT-5.5",            7.7, 38.7),
-    ("Gemini CLI",  "Gemini-3.6-Flash",   7.3, 38.0),
-    ("Codex",       "GPT-5.4",           11.2, 36.7),
-    ("Claude Code", "Opus 5",            10.5, 32.0),
-    ("Codex",       "GPT-5.6-Sol",       12.0, 31.3),
-    ("Claude Code", "Sonnet 5",          10.8, 30.7),
-    ("Gemini CLI",  "Gemini-3.1-Pro",    11.2, 21.3),
+    ("opencode",    "MiniMax-M3",         9.5, 55.6),
+    ("opencode",    "Kimi-K2.7-Code",    10.2, 55.6),
+    ("opencode",    "DeepSeek-V4-Flash",  7.2, 54.4),
+    ("Codex",       "GPT-5.4-mini",      10.7, 51.5),
+    ("opencode",    "Qwen-3.7-Plus",     12.6, 45.6),
+    ("opencode",    "GLM-5.2",            6.5, 44.4),
+    ("Gemini CLI",  "Gemini-3.5-Flash",   6.0, 42.6),
+    ("opencode",    "DeepSeek-V4-Pro",    8.6, 42.6),
+    ("Codex",       "GPT-5.5",            6.5, 40.8),
+    ("Codex",       "GPT-5.6-Luna",      15.1, 39.6),
+    ("Codex",       "GPT-5.4",           10.2, 39.1),
+    ("Gemini CLI",  "Gemini-3.6-Flash",   5.5, 37.9),
+    ("Claude Code", "Opus 5",             9.3, 34.3),
+    ("Codex",       "GPT-5.6-Sol",       10.7, 33.1),
+    ("Claude Code", "Sonnet 5",           9.5, 32.5),
+    ("Gemini CLI",  "Gemini-3.1-Pro",     9.0, 21.3),
 ]
-N_OVERABST, N_OVERCOMM = 600, 150
+N_OVERABST, N_OVERCOMM = 581, 169
 
 def binom_se(p_pct, nn):
     p = p_pct / 100.0
@@ -82,9 +82,9 @@ fam_handles = [Line2D([0], [0], color=FAM_COLOR[f], lw=2.0, marker="o", markersi
 mark_handles = [
     Line2D([0], [0], marker="o", lw=0, markersize=6, markerfacecolor="white",
            markeredgecolor=INK_SUB, markeredgewidth=1.3,
-           label="Overabstention (n = 600)"),
+           label=f"Overabstention (n = {N_OVERABST})"),
     Line2D([0], [0], marker="o", lw=0, markersize=6, markerfacecolor=INK_SUB,
-           markeredgecolor="white", label="Overcommitment (n = 150)"),
+           markeredgecolor="white", label=f"Overcommitment (n = {N_OVERCOMM})"),
 ]
 ax.legend(handles=fam_handles + mark_handles, loc="lower right", fontsize=FS["legend"],
           labelcolor=INK, handletextpad=0.5, borderaxespad=0.6, labelspacing=0.35)

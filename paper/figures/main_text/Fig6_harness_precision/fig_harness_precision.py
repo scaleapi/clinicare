@@ -2,14 +2,14 @@
 CliniCARE-Bench Fig: Evidence traceability separates by agent harness, not model.
 Nature Communications-compliant style (Arial 5-7 pt, 180 mm double column, RGB).
 
-a, Claim-level citation precision (P_claim) for every system, one labelled row per
+a, Retrieved-evidence support (P_claim) for every system, one labelled row per
    model, grouped by harness (family-mean line; stem to axis). Within-family spread
    is small; family means separate cleanly.
 b, P_claim vs four-way verdict accuracy, coloured by harness; dashed = least-squares
-   fit. Spearman rho = -0.28 across the sixteen systems.
+   fit. Spearman rho = -0.33 across the sixteen systems.
 
 Data: Supplementary Table `tab:grounding-full750` (P_claim) and the primary
-leaderboard, Table 1 (verdict accuracy).
+leaderboard, Table 1 (verdict accuracy, corrected reference labels).
 """
 import matplotlib
 matplotlib.use("Agg")
@@ -26,22 +26,22 @@ OUT = Path(__file__).resolve().parent / "figures"
 
 # (harness, model, P_claim, verdict accuracy %)
 DATA = [
-    ("Claude Code", "Opus 5",            0.884, 75.6),
-    ("Claude Code", "Sonnet 5",          0.869, 73.9),
-    ("Codex",       "GPT-5.6-Sol",       0.971, 73.2),
-    ("Codex",       "GPT-5.6-Luna",      0.965, 66.8),
-    ("Codex",       "GPT-5.5",           0.964, 76.1),
-    ("Codex",       "GPT-5.4",           0.961, 71.1),
-    ("Codex",       "GPT-5.4-mini",      0.964, 66.4),
-    ("Gemini CLI",  "Gemini-3.6-Flash",  0.899, 72.9),
-    ("Gemini CLI",  "Gemini-3.5-Flash",  0.893, 71.9),
-    ("Gemini CLI",  "Gemini-3.1-Pro",    0.903, 72.7),
-    ("opencode",    "DeepSeek-V4-Pro",   0.908, 68.7),
+    ("Claude Code", "Opus 5",            0.884, 75.7),
+    ("Claude Code", "Sonnet 5",          0.869, 74.4),
+    ("Codex",       "GPT-5.6-Sol",       0.971, 73.3),
+    ("Codex",       "GPT-5.6-Luna",      0.965, 68.1),
+    ("Codex",       "GPT-5.5",           0.964, 76.0),
+    ("Codex",       "GPT-5.4",           0.961, 71.3),
+    ("Codex",       "GPT-5.4-mini",      0.964, 67.7),
+    ("Gemini CLI",  "Gemini-3.6-Flash",  0.899, 74.4),
+    ("Gemini CLI",  "Gemini-3.5-Flash",  0.893, 72.7),
+    ("Gemini CLI",  "Gemini-3.1-Pro",    0.903, 74.8),
+    ("opencode",    "DeepSeek-V4-Pro",   0.908, 68.4),
     ("opencode",    "DeepSeek-V4-Flash", 0.917, 70.7),
-    ("opencode",    "GLM-5.2",           0.925, 73.6),
-    ("opencode",    "Qwen-3.7-Plus",     0.930, 65.3),
+    ("opencode",    "GLM-5.2",           0.925, 73.2),
+    ("opencode",    "Qwen-3.7-Plus",     0.930, 66.1),
     ("opencode",    "MiniMax-M3",        0.912, 65.9),
-    ("opencode",    "Kimi-K2.7-Code",    0.940, 66.5),
+    ("opencode",    "Kimi-K2.7-Code",    0.940, 65.5),
 ]
 FAM_ORDER = ["Claude Code", "Codex", "Gemini CLI", "opencode"]
 
@@ -50,7 +50,7 @@ pcl = np.array([d[2] for d in DATA])
 acc = np.array([d[3] for d in DATA])
 
 YLIM = (0.855, 0.985)                     # shared P_claim range (a: x-axis, b: y-axis)
-PLABEL = r"Claim-level precision, $P_\mathrm{claim}$"
+PLABEL = r"Retrieved-evidence support, $P_\mathrm{claim}$"
 
 fig, (axA, axB) = plt.subplots(
     1, 2, figsize=(DOUBLE_COL_IN, 3.5),
@@ -129,7 +129,7 @@ axB.set_ylim(*YLIM)
 axB.set_yticks([0.86, 0.90, 0.94, 0.98])
 axB.set_xlabel("Verdict accuracy (%)", fontsize=FS["axis"], color=INK)
 axB.set_ylabel(r"$P_\mathrm{claim}$", fontsize=FS["axis"], color=INK)
-axB.text(0.97, 0.965, r"Spearman $\rho = -0.28$", transform=axB.transAxes,
+axB.text(0.97, 0.965, r"Spearman $\rho = -0.33$", transform=axB.transAxes,
          ha="right", va="top", fontsize=FS["annot"], color=INK_SUB)
 axB.tick_params(axis="both", length=0)
 for s in ("top", "right"):
