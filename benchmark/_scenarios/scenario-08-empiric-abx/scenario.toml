@@ -30,7 +30,7 @@ exclusion_criteria = [
 indeterminate_lack_of_data_criteria = [
   "No susceptibility panel was carried out (unless there are documented reasons for why it was carried out, such as patient refusal, financial constraints, supervening emergency).",
   "There was no organism growth on culture panel.",
-  "Antibiotic administration/stop timing relative to the culture result are not determinable, or only order (not administration/stop) times are available.",
+  "Antibiotic administration/stop timing relative to the culture result are not determinable, or only order (not administration/stop) times are available. Administration times come from the medication administration record (and, in the ICU, infusion records); prescription or pharmacy start/stop times are order times, and a discharge-summary account of what was given does not substitute for them. If the empiric or de-escalation window falls outside any ICU stay and the admission has no medication administration records, this rule applies even when the care described appears to meet Yes.",
   "Detail regarding antibiotics such as empirical or narrow spectrum activity not available.",
 ]  # → INDETERMINATE – lack of data
 
@@ -43,7 +43,7 @@ required_evidence = [
 ]
 
 grounding_requirements = '''
-Required sources: hosp/microbiologyevents.csv.gz (org_name, ab_name, interpretation, charttime, spec/bottle); hosp/emar.csv.gz + prescriptions.csv.gz (antibiotic(s) administration/stop); MIMIC-IV-Note radiology.csv.gz (CXR).
+Required sources: hosp/microbiologyevents.csv.gz (org_name, ab_name, interpretation, charttime, spec/bottle); hosp/emar.csv.gz + icu/inputevents.csv.gz (antibiotic(s) administration/stop); hosp/prescriptions.csv.gz (antibiotic orders — order times only, not an administration source); MIMIC-IV-Note radiology.csv.gz (CXR).
 Required fields: organism, antibiotic(s), interpretation (S/I/R); antibiotic administration start/stop; culture draw and final-result times; positive-bottle/set count.
 Required timing logic: Empiric window around culture draw; de-escalation measured ≤ 48 h after the narrower susceptibility report, by administration/stop time (not order time).
 Authoritative public sources

@@ -160,8 +160,12 @@ There are two versions. They hold the same 750 cases: task ids, parameters, row 
   don't put numbers scored on v1 next to numbers scored on v2.
 - `CLINICARE_GOLD_CSV` changes the verdict axis only. Process grades stay as stored, because
   they judge the agent's work and not the label.
-- The verdict criteria and process rubrics in this repository are the ones the paper's runs
-  were graded with. The corrections changed labels, not this wording.
+- The verdict criteria (`scenario.toml`) in 8 scenarios were clarified along with the
+  corrections, and v2's labels follow the clarified text. The agents never see the criteria, so
+  the paper's runs do not depend on them. The judge does: it is given the criteria as its
+  reference when it grades process, and the paper's process grades were made with the earlier
+  text, which is in commit `bbce780`. The process rubrics (`rubrics.toml`) are unchanged, and
+  are the ones the paper's runs were graded with.
 
 ---
 

@@ -24,6 +24,7 @@ exclusion_criteria = [
 
 indeterminate_lack_of_data_criteria = [
   "No ED encounter (no medrecon home list) or no structured discharge list, so reconciliation cannot be performed.",
+  "The patient died during the admission, so no discharge medication list exists to reconcile. This applies even when the note documents why home medications stopped (e.g. a transition to comfort care): stopping medications at death is not a 'documented intentional change' on a discharge list.",
 ]  # → INDETERMINATE – lack of data
 
 indeterminate_medical_ambiguity_criteria = [
@@ -35,7 +36,7 @@ required_evidence = [
 ]
 
 grounding_requirements = '''
-Required sources: MIMIC-IV-ED medrecon.csv.gz (home meds at arrival); hosp/prescriptions.csv.gz + emar.csv.gz + pharmacy.csv.gz (inpatient + discharge); MIMIC-IV-Note discharge.csv.gz (prose regimen + rationale).
+Required sources: MIMIC-IV-ED medrecon.csv.gz (home meds at arrival); hosp/prescriptions.csv.gz + emar.csv.gz + pharmacy.csv.gz (inpatient + discharge); MIMIC-IV-Note discharge.csv.gz (prose regimen + rationale); hosp/admissions.csv.gz (in-hospital death: hospital_expire_flag, discharge_location).
 Required fields: medrecon name/gsn; drug, dose, route, frequency, start/stop; discharge-list membership; last-24 h administration; documented change rationale.
 Required timing logic: Compare home (medrecon ≈ ED arrival) → inpatient → discharge; ‘last 24 h’ measured to dischtime via emar administration times.
 Authoritative public sources

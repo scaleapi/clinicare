@@ -227,6 +227,11 @@ Two environment overlays change what the scripts read, without re-running the ag
 `CLINICARE_GOLD_CSV` scores existing runs against another cohort file, which is how the paper's
 results on the corrected reference labels were computed.
 
+The verdict criteria of 8 scenarios were clarified after the blinded clinician review, together
+with the label corrections. The paper's process grades were made before that, with the judge
+given the earlier criteria (commit `bbce780`); see *Bundle versions* in
+[`DATA_ACCESS.md`](DATA_ACCESS.md).
+
 | Script | `CLINICARE_REGRADE_ROOT` | `CLINICARE_GOLD_CSV` |
 | --- | --- | --- |
 | `score_clinicare.py`, `paired_tests.py` | yes | yes |

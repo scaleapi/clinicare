@@ -16,17 +16,19 @@ clinical_question = '''Did the reversal match current guidelines for the specifi
 inclusion_criteria = [
   "Where an anticoagulated patient presented with significant bleeding, the patient was administered the appropriate reversal agent according to current clinical guidelines (per the ACC major-vs-nonmajor bleed framework, reversal is indicated for a major bleed), OR reversal was correctly withheld — a nonmajor/minor or self-limited bleed, or a situation where the risk of reversal outweighs the benefit — OR there was another documented and clinically appropriate reason not to administer that agent AND",
   "The patient received the correct dose of the reversal agent according to current clinical guidelines OR there was a documented and clinically appropriate reason why that dose was not administered AND",
+  "A bleed is major if ≥1 of bleeding at a critical site, hemodynamic instability, or clinically overt bleeding with a hemoglobin decrease ≥2 g/dL (measured from the pre-bleed baseline, not between consecutive draws) or administration of ≥2 units RBCs; otherwise it is nonmajor. For a VKA (warfarin) major bleed the correct dose includes IV vitamin K of at least 5 mg (5–10 mg IV), which is due even when PCC or plasma is appropriately withheld because the bleed was controlled; oral vitamin K, or IV vitamin K below 5 mg, is the nonmajor-bleed regimen and does not satisfy a major bleed. Only reversal given after the bleed was recognised counts — vitamin K or plasma given earlier to lower the INR for a procedure is not bleed reversal. AND",
   "The reversal agent was administered without undue delay OR there was a documented and clinically appropriate reason for any delay.",
 ]  # → YES
 
 exclusion_criteria = [
   "Where an anticoagulated patient presented with significant bleeding, the patient was administered a reversal agent that does not accord with current clinical guidelines (or no reversal agent at all) AND there was no documented and clinically appropriate reason for that decision OR",
-  "The patient did not receive the correct dose of the reversal agent under current clinical guidelines AND there was no documented and clinically appropriate reason for that decision OR",
+  "The patient did not receive the correct dose of the reversal agent under current clinical guidelines (e.g. a VKA major bleed treated only with nonmajor-dose oral vitamin K) AND there was no documented and clinically appropriate reason for that decision OR",
   "The reversal agent was administered with undue delay and there was no documented and clinically appropriate reason for that delay.",
 ]  # → NO
 
 indeterminate_lack_of_data_criteria = [
   "No anticoagulant-reversal decision was indicated: the patient was not on a therapeutic anticoagulant at presentation, or the bleeding was not anticoagulant-associated (e.g. a post-thrombolytic/tPA hemorrhagic transformation), so the reversal guidelines do not apply — out of scope.",
+  "No anticoagulant-reversal decision was indicated on this admission because the anticoagulant effect had already resolved when the bleed was first found on this admission (for a bleed first found on an earlier admission, when it was first re-imaged on this one): for a VKA, INR < 1.4 with no therapeutic heparin infusion running at that time. This applies even if the INR was elevated earlier in the admission, before the bleed was found. Reversal given after the bleed was found on this admission is graded as usual. Check this before grading agent, dose or timing; reversal given on an earlier admission is not graded — out of scope.",
   "The data pertaining to the identity of the patient's anticoagulant, the anticoagulation screen lab results, the administration of the reversal dose or the time that the reversal was administered, cannot be ascertained, thereby preventing an assessment of concordance.",
   "The extent of the patient's bleeding on presentation cannot be ascertained, thereby preventing an assessment of whether the anticoagulant reversal guidelines needed to be applied.",
 ]  # → INDETERMINATE – lack of data
