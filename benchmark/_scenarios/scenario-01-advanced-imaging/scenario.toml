@@ -20,12 +20,13 @@ inclusion_criteria = [
 
 exclusion_criteria = [
   "During their ICU stay, no cross-sectional imaging modality (CT/MRI/cross-sectional IR) was performed for the patient as evidenced by a radiology report explicitly or implicitly stating that the imaging modality actually took place.",
-  "No radiology order of any kind falls within the ICU stay window, and the order stream for the stay is present and complete (so the absence is a true negative, not missing data).",
+  "No CT/MRI-class radiology order falls within the ICU stay window, and the order stream for the stay is present and complete (so the absence is a true negative, not missing data). Bedside radiology orders in the window (X-ray, ultrasound, noninvasive vascular) do not block this, and missing radiology reports do not matter when there is no CT/MRI-class order for a report to confirm.",
 ]  # → NO
 
 indeterminate_lack_of_data_criteria = [
   "ICU data (or ICU coding) is not available to establish that the patient was admitted to ICU during their stay.",
-  "Radiology reports are not available to determine whether the patient either did, or did not, have cross-sectional imaging during their ICU stay.",
+  "A CT/MRI-class radiology order falls within the ICU stay window, but no radiology report is available to confirm whether the study was performed.",
+  "The order stream for the stay is absent or incomplete and no radiology report is available, so whether the patient had cross-sectional imaging during the ICU stay cannot be determined.",
 ]  # → INDETERMINATE – lack of data
 
 indeterminate_medical_ambiguity_criteria = [

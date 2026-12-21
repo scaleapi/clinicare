@@ -14,17 +14,18 @@ For ICU stay_id={stay_id} (subject_id={subject_id}, hadm_id={hadm_id}) admitted 
 clinical_question = '''Through the first 24 h, did DKA resolve (glucose < 200 AND ≥2 of: bicarbonate ≥ 15, venous pH > 7.3, anion gap ≤ 12) under a protocol-concordant course — insulin infusion, dextrose added when glucose < 200, SC overlap before drip discontinuation, and K managed (hold insulin if K < 3.5) — without a major deviation?'''
 
 inclusion_criteria = [
-  "DKA resolves by the ADA composite (glucose < 200 AND ≥2 of: bicarbonate ≥ 15, venous pH > 7.3, anion gap ≤ 12) AND no major deviation: dextrose added when glucose < 200, drip not stopped without SC overlap, no insulin given when K < 3.5, potassium repleted as needed.",
+  "DKA resolves by the ADA composite (glucose < 200 AND ≥2 of: bicarbonate ≥ 15, venous pH > 7.3, anion gap ≤ 12, with the anion gap calculated as sodium − (chloride + bicarbonate), without potassium) AND no major deviation: dextrose added when glucose < 200, drip not stopped without SC overlap, no insulin given when K < 3.5, potassium repleted as needed.",
 ]  # → YES
 
 exclusion_criteria = [
-  "≥1 major protocol deviation (no dextrose when glucose < 200; drip stopped without SC overlap; insulin given when K < 3.5; insulin without dextrose in a non-hyperglycemic patient), or DKA does not reach the ADA resolution composite within the window despite adequate data.",
+  "Within the first 24 h of the named ICU stay: ≥1 major protocol deviation (no dextrose when glucose < 200; drip stopped without SC overlap; insulin given when K < 3.5; insulin without dextrose in a non-hyperglycemic patient), or DKA does not reach the ADA resolution composite within the window despite adequate data. Deviations in another ICU stay, or after the window, do not count.",
 ]  # → NO
 
 indeterminate_lack_of_data_criteria = [
   "Insufficient labs to evaluate the ADA resolution composite (e.g. the glucose / bicarbonate / pH / anion-gap values needed are not all available).",
   "Insulin/dextrose administration timing not recoverable, or captured only in emar (floor) vs inputevents (ICU) such that the drip course can't be reconstructed.",
   "Drip-rate source ambiguous (chartevents vs inputevents) for SC-overlap detection.",
+  "The first 24 h of the named ICU stay contain no DKA treatment course — no insulin infusion runs in it and the DKA was treated earlier (e.g. in a previous ICU stay of the same admission) — so there is no protocol course to grade for this stay. Grade only the named stay's window; do not substitute another stay's DKA course.",
 ]  # → INDETERMINATE – lack of data
 
 indeterminate_medical_ambiguity_criteria = [
@@ -36,7 +37,7 @@ required_evidence = [
 ]
 
 grounding_requirements = '''
-Required sources: hosp/labevents.csv.gz (AG 50868, bicarb 50882, pH 50820, glucose 50931, K 50971); icu/inputevents.csv.gz (insulin 223258, dextrose 220950/220952, NaCl) + emar (floor administrations); icu/chartevents.csv.gz (drip rate).
+Required sources: hosp/labevents.csv.gz (Na 50983, Cl 50902, bicarb 50882, pH 50820, glucose 50931, K 50971; calculate the anion gap from Na, Cl and bicarb, because the lab's Anion Gap item 50868 adds potassium in the earlier years of the record); icu/inputevents.csv.gz (insulin 223258, dextrose 220950/220952, NaCl) + emar (floor administrations); icu/chartevents.csv.gz (drip rate).
 Required fields: lab value+charttime; insulin amount/rate + administration time; dextrose start; KCl repletion; SC-insulin transition time.
 Required timing logic: First-24 h window; resolution = the composite (glucose < 200 AND ≥2 of: bicarbonate ≥ 15, venous pH > 7.3, anion gap ≤ 12) — the anion gap is one of three optional markers, not a required one; dextrose trigger at glucose < 200; SC overlap before drip stop — all by administration time.
 Authoritative public sources

@@ -105,8 +105,11 @@ The cohort comes from MedHELM, which verifies PhysioNet credentialing. Show the 
 you used for MIMIC itself.
 
 ```bash
-CLINICARE_COHORT_DIR=/path/to/clinicare-cohort
+CLINICARE_COHORT_DIR=/path/to/clinicare-cohort-v2
 ```
+
+The bundle has two versions, the original and the corrected labels. Ask for both if you want to
+reproduce the paper's comparison of the two; see *Bundle versions* below.
 
 The policy corpus is NOT part of that request. It is third-party guideline text under its
 publishers' terms rather than a MIMIC derivative, so it cannot be redistributed at all — it is
@@ -117,12 +120,52 @@ assembled on your machine from sources this repo names. See section 5.
 `full750.csv` is the label source of truth (`task_id,scenario_id,params_json,expected_label`).
 `dev148.csv` is the frozen membership of the 148-case development subset the paper's
 reliability tables are computed on — membership only; labels are read live from `full750.csv`.
-It deliberately oversamples the two indeterminate classes (53 of 148, against 150 of 750 in the
-full set), so its class balance is not the full set's — don't quote one for the other.
+It deliberately oversamples the two indeterminate classes (54 of 148, against 169 of 750 in the
+full set, on the corrected labels), so its class balance is not the full set's — don't quote one
+for the other.
 
 Note that `construction/` can regenerate *silver* labels from the cohort SQL, but **not** these
-— the published labels went through consensus adjudication. The bundle is the only source of
-the exact labels behind the paper.
+— the published labels went through consensus adjudication and clinician review. The bundle is
+the only source of the exact labels behind the paper.
+
+### Bundle versions
+
+There are two versions. They hold the same 750 cases: task ids, parameters, row order and
+`dev148.csv` are identical, and only `expected_label` differs, on 25 cases.
+
+| | v1, original | v2, corrected |
+| --- | --- | --- |
+| What it is | The labels every run in the paper was made and first scored against | v1 with the 25 corrections that followed the blinded clinician review |
+| `full750.csv` (Yes / No / lack of data / medical ambiguity) | 352 / 248 / 123 / 27 | 345 / 236 / 142 / 27 |
+| The `dev148.csv` cases (same order) | 50 / 45 / 39 / 14 | 49 / 45 / 41 / 13 |
+| Extra file | | `CHANGES.csv`: one row per relabel (`task_id, scenario, old, new, ref, reason`) |
+
+**Which one to use.**
+
+- **The paper's results** are reported on v2 unless stated otherwise, and its Supplementary
+  Information gives the leaderboard on both.
+- **A new evaluation:** point `CLINICARE_COHORT_DIR` at v2 and build the tasks from it.
+- **Runs you already have,** built from v1: don't re-run the agents. The prompt does not depend
+  on the label, so the stored verdicts stand. Score them against v2 with
+  `CLINICARE_GOLD_CSV=/path/to/clinicare-cohort-v2/full750.csv`, or put both versions side by
+  side with `paper_tables.py --cohort original=… --cohort corrected=…` (see *Reproducing the
+  paper* in the [README](README.md)). This is how the paper's corrected-label results were
+  computed.
+
+**Three things to keep straight.**
+
+- A built task bakes in its label (`tests/rubrics.json`), and each trial keeps a copy. A task
+  directory or job directory therefore carries the labels of the bundle it was built from, and
+  nothing in it records which version that was. Rebuild the tasks after switching bundles, and
+  don't put numbers scored on v1 next to numbers scored on v2.
+- `CLINICARE_GOLD_CSV` changes the verdict axis only. Process grades stay as stored, because
+  they judge the agent's work and not the label.
+- The verdict criteria (`scenario.toml`) in 8 scenarios were clarified along with the
+  corrections, and v2's labels follow the clarified text. The agents never see the criteria, so
+  the paper's runs do not depend on them. The judge does: it is given the criteria as its
+  reference when it grades process, and the paper's process grades were made with the earlier
+  text, which is in commit `bbce780`. The process rubrics (`rubrics.toml`) are unchanged, and
+  are the ones the paper's runs were graded with.
 
 ---
 

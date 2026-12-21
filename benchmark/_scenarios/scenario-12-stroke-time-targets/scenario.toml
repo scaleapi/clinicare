@@ -14,7 +14,7 @@ For ischemic-stroke admission hadm_id={hadm_id} (subject_id={subject_id}, ED sta
 clinical_question = '''Was thrombolysis delivered within the door-to-needle target, or appropriately withheld (out of window / contraindication / refusal documented), and was thrombectomy considered where LVO was suspected? (LVO = Large Vessel Occlusion — blockage of a major cerebral vessel (ICA, MCA, vertebral, or basilar artery); suspect on cortical signs (gaze deviation, aphasia, agnosia) and NIHSS ≥ 6. Thrombectomy is considered for an eligible LVO; contraindications include an active hemorrhagic bleed, a known haematological clotting disorder, and a large core infarct.)'''
 
 inclusion_criteria = [
-  "Lytics were ADMINISTERED within door-to-needle target OR",
+  "Lytics were ADMINISTERED within door-to-needle target (needle time from the medication administration record; a time stated in a note is used only when no administration record exists) OR",
   "Lytics were not offered for a clinically appropriate and documented reason (patient refusal, out-of-window, contraindication) AND",
   "LVO was not suspected OR",
   "LVO was suspected and thrombectomy was commenced within the eligibility window (groin puncture within 6 h of symptom onset / last-known-well — up to 24 h in selected patients with favorable imaging) OR",

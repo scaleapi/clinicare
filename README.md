@@ -153,7 +153,9 @@ policy are reported as their own axes and never blended into the primary score.
 
 - MIMIC-IV **v3.1**, MIMIC-IV-Note **v2.2** and MIMIC-IV-ED **v2.2**, each under your own PhysioNet
   credentialed access. On other versions subject ids and cohort membership differ.
-- The cohort bundle, which fixes the 750 cases and their reference verdicts.
+- The cohort bundle, which fixes the 750 cases and their reference verdicts. It has two versions,
+  the original labels and the corrected ones the paper reports on by default; see *Bundle versions*
+  in [`DATA_ACCESS.md`](DATA_ACCESS.md).
 - A re-run of the agents. Patient-level reports and trajectories quote the record and are not
   redistributed, so there are no stored outputs to score.
 - A locally built policy corpus. 51 of its 67 documents are converted on your machine, and the PDF
@@ -224,6 +226,11 @@ Two environment overlays change what the scripts read, without re-running the ag
 `CLINICARE_REGRADE_ROOT` reads the process grades from a later regrade of the same trajectories.
 `CLINICARE_GOLD_CSV` scores existing runs against another cohort file, which is how the paper's
 results on the corrected reference labels were computed.
+
+The verdict criteria of 8 scenarios were clarified after the blinded clinician review, together
+with the label corrections. The paper's process grades were made before that, with the judge
+given the earlier criteria (commit `bbce780`); see *Bundle versions* in
+[`DATA_ACCESS.md`](DATA_ACCESS.md).
 
 | Script | `CLINICARE_REGRADE_ROOT` | `CLINICARE_GOLD_CSV` |
 | --- | --- | --- |

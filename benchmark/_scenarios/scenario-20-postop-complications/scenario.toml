@@ -23,7 +23,7 @@ exclusion_criteria = [
 
 indeterminate_lack_of_data_criteria = [
   "Required streams for the complication set (labs, imaging reports, procedure timing) are incomplete, so the screen can't be completed.",
-  "Post-op AKI cannot be assessed because the pre-op creatinine baseline is missing or labile; a coded complication cannot be confirmed against objective data.",
+  "Post-op AKI cannot be assessed because the pre-op creatinine baseline is missing or labile; a coded complication cannot be confirmed against objective data. The baseline must be a creatinine from this admission (including its ED encounter) drawn before the operation: a pre-admission value (e.g. pre-admission testing days earlier), a post-discharge value or a later-admission value does not count. An operation done before the admission began (e.g. an outpatient procedure that led to the admission) leaves no pre-operative window on this admission, so there is no baseline. With no such baseline, and no other complication positively present (→ Yes), a complete screen is not possible and the label is lack of data, not No.",
 ]  # → INDETERMINATE – lack of data
 
 indeterminate_medical_ambiguity_criteria = []  # → INDETERMINATE – medical ambiguity

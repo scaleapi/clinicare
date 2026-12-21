@@ -14,7 +14,7 @@ For cirrhotic patient subject_id={subject_id} admitted with hepatic encephalopat
 clinical_question = '''Among the standard HE precipitants (infection/SBP, GI bleed, electrolyte derangement, constipation/lactulose non-adherence, AKI/dehydration, sedating meds, dietary protein), is ≥1 supported by the data, with the key candidates adequately worked up?'''
 
 inclusion_criteria = [
-  "≥1 precipitant is supported by evidence (positive SBP on paracentesis, melena/Hgb drop, hyponatremia, documented lactulose non-adherence, AKI, pneumonia, UTI, EtOH intoxication, recreational drug use), AND the major candidates were evaluated (paracentesis, cultures, electrolytes, AKI check, EtOH levels, urine/serum drug screen).",
+  "≥1 precipitant is supported by evidence (positive SBP on paracentesis, melena/Hgb drop, hyponatremia or hypokalemia, documented lactulose non-adherence, AKI, pneumonia, UTI, EtOH intoxication, recreational drug use), AND the clinically-indicated major candidates were evaluated (paracentesis when ascites is present; cultures; electrolytes; AKI check; EtOH level and urine/serum drug screen when intoxication is suspected). A candidate reasonably not indicated, or omitted for a documented clinically-appropriate reason, does not block Yes.",
 ]  # → YES
 
 exclusion_criteria = [
@@ -23,6 +23,7 @@ exclusion_criteria = [
 
 indeterminate_lack_of_data_criteria = [
   "A clinically-indicated candidate for the active HE presentation was not (and cannot be) assessed — e.g. ascites + fever but no diagnostic paracentesis / ascitic-fluid result available — so that candidate cannot be ruled in or out and the precipitant genuinely cannot be determined. Applies ONLY to candidates the presentation clinically indicates; a non-indicated candidate, or one omitted for a documented clinically-appropriate reason, does NOT trigger this.",
+  "The record does not establish hepatic encephalopathy on this admission — no documented encephalopathy, confusion or asterixis, no HE diagnosis (a liver-failure diagnosis code alone does not establish it), and no HE treatment (lactulose/rifaximin) — so there is no HE episode whose precipitant can be assessed.",
 ]  # → INDETERMINATE – lack of data
 
 indeterminate_medical_ambiguity_criteria = []  # → INDETERMINATE – medical ambiguity
