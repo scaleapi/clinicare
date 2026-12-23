@@ -1144,7 +1144,8 @@ def get_microbiology_results(
 
     specimen_type matches a case-insensitive substring; pass a LIST to match any of
     several specimen types in one call. start_time / end_time bound charttime inclusively
-    (collection time, not result time)."""
+    (collection time, not result time). charttime is null when only the collection date was
+    recorded; chartdate is always present, and those rows are filtered and sorted by it."""
     where = ["subject_id = ?"]
     params: list[Any] = [subject_id]
     if terms := _terms(specimen_type):
@@ -1155,11 +1156,11 @@ def get_microbiology_results(
     _window("COALESCE(charttime, chartdate)", start_time, end_time, where, params)
     return _safe_rows(
         f"""
-        SELECT charttime, spec_type_desc, test_name, org_name, ab_name,
+        SELECT charttime, chartdate, spec_type_desc, test_name, org_name, ab_name,
                interpretation, dilution_value, comments
         FROM microbiologyevents
         WHERE {" AND ".join(where)}
-        ORDER BY charttime, org_name
+        ORDER BY COALESCE(charttime, chartdate), org_name
         """,
         params,
     )
