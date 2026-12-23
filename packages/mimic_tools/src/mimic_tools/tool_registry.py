@@ -972,7 +972,16 @@ OUTPUT_SCHEMAS: dict[str, dict] = {
     "get_microbiology_results": {
         "kind": "table",
         "fields": [
-            {"name": "charttime", "type": "timestamp", "description": "Specimen time."},
+            {
+                "name": "charttime",
+                "type": "timestamp",
+                "description": "Specimen time (null when only the date was recorded).",
+            },
+            {
+                "name": "chartdate",
+                "type": "timestamp",
+                "description": "Specimen date (always present; no time of day).",
+            },
             {"name": "spec_type_desc", "type": "str", "description": "Specimen type."},
             {"name": "test_name", "type": "str", "description": "Microbiology test."},
             {
